@@ -1,0 +1,58 @@
+name: GBA Museum — publication et cotations
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: gba-museum
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Mise à jour des cotations approuvée par eBay
+        if: ${{ github.event_name != 'push' && vars.EBAY_PRICE_TRACKING_APPROVED == 'yes' }}
+        env:
+          EBAY_PRICE_TRACKING_APPROVED: ${{ vars.EBAY_PRICE_TRACKING_APPROVED }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+        run: python3 scripts/update_prices.py
+      - name: Actualiser les cotes PriceCharting
+        if: ${{ github.event_name != 'push' && vars.PRICECHARTING_ENABLED == 'yes' }}
+        env:
+          PRICECHARTING_ENABLED: ${{ vars.PRICECHARTING_ENABLED }}
+          PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
+        run: python3 scripts/update_pricecharting.py
+      - name: Conserver l’historique
+        if: ${{ github.event_name != 'push' && (vars.EBAY_PRICE_TRACKING_APPROVED == 'yes' || vars.PRICECHARTING_ENABLED == 'yes') }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.js pricecharting.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualiser les cotations GBA"
+            git push origin main
+          fi
+      - uses: actions/configure-pages@v5
+      - name: Préparer les fichiers publics
+        run: |
+          mkdir -p _site
+          cp index.html style.css app.js games.js prices.js pricecharting.js _site/
+          cp -r images _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
