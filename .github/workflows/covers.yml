@@ -1,0 +1,71 @@
+name: GBA Museum — récupérer les jaquettes
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: "20 = essai sur 20 titres, 0 = tous les titres restants"
+        required: true
+        default: "20"
+        type: choice
+        options:
+          - "20"
+          - "0"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: gba-museum
+  cancel-in-progress: false
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Récupérer les jaquettes via IGDB
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          COVER_LIMIT: ${{ inputs.nombre }}
+        run: |
+          python3 scripts/update_covers.py --limit "$COVER_LIMIT" --report /tmp/cover-report.json
+      - name: Résumé et titres à contrôler
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open('/tmp/cover-report.json'))
+          print("## Résultats IGDB")
+          print(f"**{r['matched']} jaquettes enregistrées dans le catalogue.**")
+          print(f"{r['attempted']} nouveaux titres examinés.")
+          print()
+          print("| Résultat | Titres |")
+          print("|---|---:|")
+          for k,v in r['outcomes'].items():print(f"| {k} | {v} |")
+          print()
+          print("Les correspondances incertaines restent en attente; Google Images est accessible depuis chaque fiche.")
+          PY
+      - name: Conserver les nouvelles jaquettes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add covers.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualiser les jaquettes GBA depuis IGDB"
+            git push origin main
+          fi
+      - uses: actions/configure-pages@v5
+      - name: Préparer les fichiers publics
+        run: |
+          mkdir -p _site
+          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js _site/
+          cp -r images _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
