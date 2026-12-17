@@ -1,5 +1,9 @@
 name: GBA Museum — récupérer les jaquettes
 on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/update_covers.py
   workflow_dispatch:
     inputs:
       nombre:
@@ -20,6 +24,7 @@ concurrency:
 jobs:
   covers:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -27,13 +32,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Préparer la romanisation et la vérification visuelle
+        run: |
+          python3 -m venv --system-site-packages /tmp/gba-covers-env
+          /tmp/gba-covers-env/bin/pip install --disable-pip-version-check "Pillow==11.3.0" "pykakasi==2.3.0" || echo "Dépendances facultatives indisponibles : traitement conservateur."
+          if ! command -v tesseract >/dev/null; then
+            (sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr) || echo "OCR indisponible : les jaquettes multiplateformes restent à contrôler."
+          fi
       - name: Récupérer les jaquettes via IGDB
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
-          COVER_LIMIT: ${{ inputs.nombre }}
+          COVER_LIMIT: ${{ github.event_name == 'push' && '0' || inputs.nombre }}
         run: |
-          python3 scripts/update_covers.py --limit "$COVER_LIMIT" --report /tmp/cover-report.json
+          /tmp/gba-covers-env/bin/python scripts/update_covers.py --limit "$COVER_LIMIT" --report /tmp/cover-report.json
       - name: Résumé et titres à contrôler
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -48,6 +60,11 @@ jobs:
           for k,v in r['outcomes'].items():print(f"| {k} | {v} |")
           print()
           print("Les correspondances incertaines restent en attente; Google Images est accessible depuis chaque fiche.")
+          print()
+          print("### Titres sans nouvelle jaquette")
+          for item in r['results']:
+              if not item["status"].startswith("matched_"):
+                  print(f"- {item['title']} ({item['id']}) — {item['status']}")
           PY
       - name: Conserver les nouvelles jaquettes
         run: |
