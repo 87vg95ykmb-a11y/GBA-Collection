@@ -2038,10 +2038,21 @@ async function euLoad(c,force=false){
  }
  euStore(c,d);return d;
 }
+function gbaRandomGameURL(currentId='',random=Math.random){
+ const choices=GBA_CATALOGUE.filter(c=>c.id!==currentId);
+ const game=choices[Math.floor(random()*choices.length)];
+ return game?'?titre='+encodeURIComponent(game.id):'?catalogue=world';
+}
 function euNavigation(){
  const style=document.createElement('style');style.textContent='button:disabled{opacity:.42;cursor:default;transform:none}.photo-panel .placeholder{min-height:200px}.gba-region-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.gba-region-switch .button[aria-current="page"]{background:var(--purple);color:#242040;border-color:transparent}.gba-region-switch .button small{color:inherit}.gba-release-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--border)}.gba-release-row:first-child{border-top:0}.gba-release-row div:first-child{min-width:0;overflow-wrap:anywhere}.gba-release-row div:last-child{flex:none}.gba-collection-links{display:flex;flex-wrap:wrap;gap:8px}.gba-owned-label{overflow-wrap:anywhere}.gba-edition-picker{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.gba-edition-picker select{width:auto;min-width:130px;flex:1}@media(max-width:600px){.header{height:auto;min-height:88px;padding-block:12px;gap:8px;flex-wrap:wrap}.header .brand{margin-right:auto}.header #catalogue-nav{margin-left:0!important;margin-right:0!important}.header .nav-link{font-size:13px}}';document.head.appendChild(style);
  const nav=document.querySelector('header .nav-link');
+ const randomStyle=document.createElement('style');randomStyle.textContent='.header #random-nav{background:#ffffff14;color:#fff;cursor:pointer}.header #random-nav:hover,.header #random-nav:focus-visible{background:#fff;color:var(--indigo);border-color:#fff}.header #random-nav:focus-visible{outline:2px solid #e8deff;outline-offset:3px}@media(max-width:560px){.header.wrap{grid-template-columns:1.2fr .8fr 1fr}.header #random-nav{min-width:0}}';document.head.appendChild(randomStyle);
+
  if(nav&&!document.querySelector('#catalogue-nav'))nav.insertAdjacentHTML('beforebegin','<a class="nav-link" id="catalogue-nav" href="?catalogue=world" style="margin-left:auto;margin-right:18px">Catalogue mondial</a>');
+ if(nav&&!document.querySelector('#random-nav')){
+  nav.insertAdjacentHTML('beforebegin','<button class="nav-link" id="random-nav" type="button" title="Découvrir un jeu au hasard dans tout le catalogue">random</button>');
+  document.querySelector('#random-nav').onclick=()=>{location.href=gbaRandomGameURL(new URLSearchParams(location.search).get('titre')||'')};
+ }
 }
 function renderGBACatalogue(initialZone=''){
  const baseCount=GBA_CATALOGUE.filter(c=>euOwned(c)).length;
