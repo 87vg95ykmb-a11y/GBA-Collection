@@ -26,6 +26,7 @@ jobs:
         if: ${{ github.event_name != 'push' && vars.EBAY_PRICE_TRACKING_APPROVED == 'yes' }}
         env:
           EBAY_PRICE_TRACKING_APPROVED: ${{ vars.EBAY_PRICE_TRACKING_APPROVED }}
+          EBAY_CATALOGUE_APPROVED: ${{ github.event_name == 'workflow_dispatch' && vars.EBAY_CATALOGUE_APPROVED == 'yes' && 'yes' || 'no' }}
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
         run: python3 scripts/update_prices.py
@@ -56,3 +57,4 @@ jobs:
           path: _site
       - uses: actions/deploy-pages@v4
         id: deployment
+

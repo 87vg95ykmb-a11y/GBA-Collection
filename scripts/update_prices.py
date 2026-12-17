@@ -116,8 +116,75 @@ def query(game):
     return " ".join(x for x in [game.get("ebayQuery") or game["title"],"GBA",region] if x)
 def search(game,access):
     params=urllib.parse.urlencode({"q":query(game),"category_ids":"139973","filter":FILTER,"limit":100})
-    obj=request_json(API+"/buy/browse/v1/item_summary/search?"+params,{"Authorization":"Bearer "+access,"X-EBAY-C-MARKETPLACE-ID":"EBAY_FR","X-EBAY-C-ENDUSERCTX":"contextualLocation=country%3DFR%2Czip%3D33000","Accept":"application/json"})
+    obj=request_json(API+"/buy/browse/v1/item_summary/search?"+params,{"Authorization":"Bearer "+access,"X-EBAY-C-MARKETPLACE-ID":"EBAY_FR","Accept":"application/json"})
     return obj.get("itemSummaries",[])
+
+def catalogue_candidates():
+    # Catalogue data is a JSON array at the start of the existing JavaScript declaration.
+    raw=(ROOT/"app.js").read_text(encoding="utf-8").split("const GBA_CATALOGUE = ",1)[1]
+    rows,_=json.JSONDecoder().raw_decode(raw)
+    zones={"EU":"Europe","JP":"Japon","NA":"USA"}
+    result=[]
+    for row in rows:
+        ident,title,original,aliases,year,eu_year,developer,publisher,regions,years,local_titles=row
+        for z in zones:
+            if z not in regions:continue
+            terms=list(dict.fromkeys(t for t in (local_titles.get(z),title,original,*aliases) if t and len(normalized(t))>=4))
+            if not terms:continue
+            result.append({"id":ident+":"+z,"title":terms[0],"ebayQuery":terms[0],"region":zones[z],
+                           "ebayRequired":"|".join(terms),"terms":terms})
+    # Omit ambiguous aliases shared across distinct catalogue IDs in a region.
+    owners={}
+    for game in result:
+        for t in game["terms"]:owners.setdefault((game["region"],normalized(t)),set()).add(game["id"])
+    safe=[]
+    for game in result:
+        terms=[t for t in game["terms"] if len(owners[(game["region"],normalized(t))])==1]
+        if not terms:continue
+        game.update(terms=terms,ebayQuery=terms[0],ebayRequired="|".join(terms))
+        safe.append(game)
+    result=safe
+    # Explicitly disambiguate titles that contain another complete title (sequels etc.).
+    for game in result:game["normalizedTerms"]=[normalized(t) for t in game["terms"]]
+    for game in result:
+        names=[normalized(t) for t in game["terms"]]
+        longer=set()
+        for other in result:
+            if game["id"].split(":")[0]==other["id"].split(":")[0] or game["region"]!=other["region"]:continue
+            for t in other["normalizedTerms"]:
+                if any(n!=t and (" "+n+" ") in (" "+t+" ") for n in names):
+                    longer.add(t)
+        game["ebayExclude"]="|".join(sorted(longer))
+    return result
+
+def refresh_catalogue(data,access,day):
+    # This additional opt-in must cover catalogue aggregation, display and retention of history.
+    if os.getenv("EBAY_CATALOGUE_APPROVED")!="yes":return
+    games=catalogue_candidates()
+    if not games:return
+    series=data.setdefault("catalogueSeries",{})
+    status=data.setdefault("catalogueStatus",{})
+    cursor=int(data.get("catalogueCursor",0))%len(games)
+    limit=min(150,len(games)) # bounded manual batches; leave quota for collection
+    for _ in range(limit):
+        game=games[cursor];ident=game["id"]
+        try:
+            prices=sample(search(game,access),game)
+            if prices:
+                obs={"date":day,"avg":averaged(prices),"count":len(prices),"source":"ebay"}
+                points=series.setdefault(ident,[])
+                points[:]=sorted([p for p in points if p.get("date")!=day]+[obs],key=lambda p:p["date"])[-52:]
+                status[ident]={"date":day,"state":"ok","count":len(prices)}
+            else:
+                status[ident]={"date":day,"state":"insufficient","count":0}
+            print(f"{ident} : {len(prices)}/10 comparables")
+        except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError,KeyError) as e:
+            print(f"{ident} : échec API ({getattr(e,'code',type(e).__name__)})",file=sys.stderr)
+            # Do not keep retrying authorization or quota failures.
+            if isinstance(e,urllib.error.HTTPError) and e.code in (401,403,429):break
+        cursor=(cursor+1)%len(games)
+        time.sleep(.15)
+    data["catalogueCursor"]=cursor
 
 def run():
     if os.getenv("EBAY_PRICE_TRACKING_APPROVED")!="yes":
@@ -150,6 +217,7 @@ def run():
             if isinstance(e,urllib.error.HTTPError) and e.code in (401,403,429):break
         time.sleep(.15)
     if errors and not ok:raise SystemExit("Aucun relevé exploitable à cause d'erreurs API ; fichier précédent conservé.")
+    refresh_catalogue(data,access,day)
     data["updatedAt"]=now.isoformat(timespec="seconds")
     temp=PRICES.with_suffix(".tmp")
     temp.write_text("window.GBA_PRICE_DATA = "+json.dumps(data,ensure_ascii=False,indent=2)+";\n",encoding="utf-8")
@@ -157,3 +225,4 @@ def run():
     print(f"{ok} fiches mises à jour ; {errors} erreurs réseau ou API.")
 
 if __name__=="__main__":run()
+
