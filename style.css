@@ -292,3 +292,10 @@ summary {font-weight:680;color:#5a4895}
   .controls select {min-width:110px}
 }
 @media(prefers-reduced-motion:reduce) {*{transition:none!important}}
+
+/* Ma collection : les deux raccourcis sont déjà présents dans le contenu. */
+body:has(#list) .header #catalogue-nav,
+body:has(#list) .header #search-nav {display:none!important}
+@media (min-width:1221px) {
+  body:has(#list) .header #random-nav {margin-left:auto}
+}
