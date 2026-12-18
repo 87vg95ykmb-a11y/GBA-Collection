@@ -36,21 +36,34 @@ jobs:
           PRICECHARTING_ENABLED: ${{ vars.PRICECHARTING_ENABLED }}
           PRICECHARTING_TOKEN: ${{ secrets.PRICECHARTING_TOKEN }}
         run: python3 scripts/update_pricecharting.py
+      - name: Vérifier le script documentaire
+        run: python3 scripts/test_update_catalogue.py
+      - name: Enrichir les fiches du catalogue mondial
+        continue-on-error: true
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if grep -q '"lastRun":' catalogue-updates.js; then
+              echo "Collecte documentaire déjà initialisée ; prochaine exécution quotidienne."
+              exit 0
+            fi
+            python3 scripts/update_catalogue.py --limit 5 --requests 35 --seconds 90
+          else
+            python3 scripts/update_catalogue.py --limit 75 --requests 240 --seconds 420
+          fi
       - name: Conserver l’historique
-        if: ${{ github.event_name != 'push' && (vars.EBAY_PRICE_TRACKING_APPROVED == 'yes' || vars.PRICECHARTING_ENABLED == 'yes') }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prices.js pricecharting.js
+          git add prices.js pricecharting.js catalogue-updates.js
           if ! git diff --cached --quiet; then
-            git commit -m "Actualiser les cotations GBA"
+            git commit -m "Actualiser les données GBA"
             git push origin main
           fi
       - uses: actions/configure-pages@v5
       - name: Préparer les fichiers publics
         run: |
           mkdir -p _site
-          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js _site/
+          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js _site/
           cp -r images _site/
       - uses: actions/upload-pages-artifact@v3
         with:
