@@ -2020,7 +2020,17 @@ const gbaReleaseRows=c=>gbaZones(c).map(z=>'<div class="gba-release-row"><div><s
 const EU_CACHE_KEY='gbaMuseum.eu.enrichment.v1';
 let euCache=read(EU_CACHE_KEY,{});
 if(!euCache||typeof euCache!=='object'||Array.isArray(euCache))euCache={};
-const euCached=c=>euCache[c.id]||{};
+const euCached=c=>{
+ const local=euCache[c.id]||{},shared=window.GBA_DAILY?.records?.[c.id]||{};
+ if(!shared.article)return local;
+ const [older,newer]=(Number(local.loaded)||0)>(Number(shared.loaded)||0)?[shared,local]:[local,shared];
+ const merged={...older,...newer};
+ for(const [k,v] of Object.entries(older))if(v!=null&&(merged[k]==null||merged[k]===''||(Array.isArray(merged[k])&&!merged[k].length)))merged[k]=v;
+ merged.reception={...(older.reception||{}),...(newer.reception||{})};
+ merged.reviews={...(older.reviews||{}),...(newer.reviews||{})};
+ if(merged.article)merged.notFound=false;
+ return merged;
+};
 function euStore(c,data){euCache={...euCache,[c.id]:data};save(EU_CACHE_KEY,euCache)}
 const euGenre=c=>euBase(c).genre||euCached(c).genres?.[0]||'';
 const euWikiSearch=c=>'https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(c.original+' Game Boy Advance');
@@ -2113,7 +2123,7 @@ async function euLoad(c,force=false){
  const prior=euCached(c);
  if(!force&&prior.loaded&&prior.reviewScan&&prior.receptionScan&&prior.criticalScanV2&&Date.now()-prior.loaded<7*86400000)return prior;
  const found=await euFind(c);
- if(!found){const data={loaded:Date.now(),notFound:true,reviewScan:true,receptionScan:true,criticalScanV2:true};euStore(c,data);return data}
+ if(!found){if(prior.article)return prior;const data={loaded:Date.now(),notFound:true,reviewScan:true,receptionScan:true,criticalScanV2:true};euStore(c,data);return data}
  const opts=[found.fr&&['fr',found.fr],found.en&&['en',found.en],found.ja&&['ja',found.ja]].filter(Boolean);
  const primary=opts[0],source=euArticle(primary[0],primary[1]),d={loaded:Date.now(),article:source,genres:[],synopsis:'',gameplay:'',intro:primary[1].extract||'',introSource:source,reviews:{...(prior.reviews||{})},reviewScan:true,reception:{...(prior.reception||{})},receptionScan:true,criticalScanV2:true};
  const imageOption=opts.find(([lang,p])=>euValidImage(p.thumbnail?.source)&&p.pageimage);
@@ -2136,7 +2146,7 @@ async function euLoad(c,force=false){
    }
   }catch{d.sectionsError=true;d.receptionScan=false}
  }
- euStore(c,d);return d;
+ euStore(c,d);return euCached(c);
 }
 function gbaRandomGameURL(currentId='',random=Math.random){
  const choices=GBA_CATALOGUE.filter(c=>c.id!==currentId);
@@ -2581,6 +2591,8 @@ function gbaReviewSearches(c){
 
 function gbaDeepCritiques(c,d={}){
  if(!c)return '';
+ const shared=window.GBA_DAILY?.records?.[c.id];
+ const sync=shared?.article&&shared.checkedAt?'<p class="tiny muted">Dernière vérification documentaire : '+esc(new Date(shared.checkedAt).toLocaleDateString('fr-FR'))+'</p>':'';
  const record=GBA_DEEP_REVIEWS[c.id]||{reviews:[],plus:[],minus:[]};
  const jp=GBA_JP_REVIEW_PROFILES[c.id];
  const r=gbaCritics(c,d),reception=d.reception||{};
@@ -2595,7 +2607,7 @@ function gbaDeepCritiques(c,d={}){
  const rankList=(values)=>'<ul>'+values.map(o=>'<li>'+esc(gbaJPCriteria[o.i][1])+' · '+o.v+'/10</li>').join('')+'</ul>';
  const extracted=docPoints&&(docPoints.plus.length||docPoints.minus.length)&&(record.plus.length<3||record.minus.length<3)?'<details class="gba-critique-entry" open><summary>Repères tirés de la réception critique</summary><p class="tiny muted">Extraits de synthèse Wikipédia repérés automatiquement à partir de formulations explicitement favorables ou défavorables. '+(docPoints.lang==='en'?'Texte anglais disponible ; traduction non vérifiée.':'Texte français.')+' Les cas ambigus sont écartés.</p><div class="gba-review-pair">'+side('Avis favorables',docPoints.plus,'gba-pros')+side('Réserves',docPoints.minus,'gba-cons')+'</div>'+euAttribution(docPoints.source)+'</details>':'';
  const profile=ranks.length>=6&&(!record.plus.length||!record.minus.length)?'<details class="gba-critique-entry"><summary>Repères chiffrés du test japonais</summary><p class="tiny muted">Les trois critères les mieux et les moins bien notés relativement dans ce test. Une note élevée n’est pas un défaut ; les égalités sont possibles.</p><div class="gba-review-pair"><div><h3>Mieux notés</h3>'+rankList(best)+'</div><div><h3>Moins bien notés</h3>'+rankList(weak)+'</div></div></details>':'';
- return '<section class="market panel gba-critique-window" id="gba-critiques"><h2>Critiques</h2>'+(reviews?'<p class="tiny muted">Résumés rédactionnels en français, attribués aux sources ; les courts extraits originaux sont accompagnés de leur traduction.</p>'+reviews:'')+gbaScoreReception(c,r)+gbaJPProfile(c)+wikipedia+(!reviews&&!jp&&!wikipedia?'<p class="muted">'+(d.receptionScan?'Aucun texte critique détaillé vérifié pour cette édition.':'Les critiques documentaires sont recherchées avec les autres informations de la fiche du catalogue.')+'</p>':'')+gbaReviewSearches(c)+'</section><section class="market panel gba-critique-window" id="gba-pros-cons"><h2>Les + / les −</h2><p class="tiny muted">Synthèse des tests consultés ; les points manquants ne sont pas inventés.</p><div class="gba-review-pair gba-pros-cons">'+side('Les +',record.plus,'gba-pros')+side('Les −',record.minus,'gba-cons')+'</div>'+extracted+profile+'</section>';
+ return '<section class="market panel gba-critique-window" id="gba-critiques"><h2>Critiques</h2>'+sync+(reviews?'<p class="tiny muted">Résumés rédactionnels en français, attribués aux sources ; les courts extraits originaux sont accompagnés de leur traduction.</p>'+reviews:'')+gbaScoreReception(c,r)+gbaJPProfile(c)+wikipedia+(!reviews&&!jp&&!wikipedia?'<p class="muted">'+(d.receptionScan?'Aucun texte critique détaillé vérifié pour cette édition.':'Les critiques documentaires sont recherchées avec les autres informations de la fiche du catalogue.')+'</p>':'')+gbaReviewSearches(c)+'</section><section class="market panel gba-critique-window" id="gba-pros-cons"><h2>Les + / les −</h2><p class="tiny muted">Synthèse des tests consultés ; les points manquants ne sont pas inventés.</p><div class="gba-review-pair gba-pros-cons">'+side('Les +',record.plus,'gba-pros')+side('Les −',record.minus,'gba-cons')+'</div>'+extracted+profile+'</section>';
 }
 
 euNavigation();
