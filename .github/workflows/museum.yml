@@ -60,7 +60,7 @@ jobs:
             echo "Identifiants IGDB indisponibles ; données antérieures conservées."
             exit 0
           fi
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! grep -Fxq 'window.GBA_TECH = {};' technical.js; then
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -q '"genres":' technical.js; then
             exit 0
           fi
           python3 scripts/update_technical.py
@@ -77,7 +77,7 @@ jobs:
       - name: Préparer les fichiers publics
         run: |
           mkdir -p _site
-          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js museum-insights.js technical.js _site/
+          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js museum-insights.js technical.js museum-discovery.js _site/
           cp -r images _site/
       - uses: actions/upload-pages-artifact@v3
         with:
