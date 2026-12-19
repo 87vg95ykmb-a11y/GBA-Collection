@@ -38,7 +38,7 @@ const tags=c=>{
  return names.filter((n,i)=>rules[i][1].test(raw));
 };
 function critic(c){
- const r=gbaCritics(c);for(const [k,max,label] of [['mc',100,'Metacritic'],['gr',100,'GameRankings'],['ign',10,'IGN'],['famitsu',40,'Famitsu'],['chirimen',100,'Chirimen']]){if(gbaValidScore(r[k],max))return {value:r[k]/max*100,label}}return null;
+ const r=gbaCritics(c);for(const [k,max,label] of [['mc',100,'Metacritic'],['gr',100,'GameRankings'],['ign',10,'IGN'],['famitsu',40,'Famitsu'],['chirimen',100,'Chirimen']]){if(gbaValidScore(r[k]?.v,max))return {value:r[k].v/max*100,label,url:r[k].url}}return null;
 }
 function profile(){
  const p=prefs(),weights={},examples={},counts={rated:0,owned:0,wished:0};
