@@ -141,6 +141,38 @@ def source(lang,p):
 def parse(client,lang,p,**kwargs):
     key={'oldid':p['lastrevid']} if p.get('lastrevid') else {'pageid':p['pageid']}
     return client.get(lang+'.wikipedia.org',action='parse',**key,**kwargs).get('parse',{})
+
+def technical_claims(claims):
+    """Only platform-specific statements or records solely attributed to GBA."""
+    gba='Q188642'
+    def snak(s):return s.get('datavalue',{}).get('value',{})
+    def item(s):return snak(s).get('id') if isinstance(snak(s),dict) else None
+    def rows(prop):return [r for r in claims.get(prop,[]) if r.get('rank')!='deprecated']
+    platforms={item(r.get('mainsnak',{})) for r in rows('P400')}-{None}
+    def eligible(r):
+        q={item(s) for s in r.get('qualifiers',{}).get('P400',[])}-{None}
+        return q=={gba} if q else platforms=={gba}
+    directors=sorted({item(r.get('mainsnak',{})) for r in rows('P57') if eligible(r)}-{None})
+    dates=[]
+    for r in rows('P577'):
+        if not eligible(r):continue
+        value=snak(r.get('mainsnak',{}))
+        if not isinstance(value,dict) or value.get('precision')!=11:continue
+        day=value.get('time','')[1:11]
+        try:dt.date.fromisoformat(day)
+        except ValueError:continue
+        for country in r.get('qualifiers',{}).get('P291',[]):
+            q=item(country)
+            if q:dates.append((q,day))
+    quantities=[]
+    for r in rows('P1873'):
+        if not eligible(r):continue
+        try:
+            v=float(snak(r.get('mainsnak',{})).get('amount'))
+            if v.is_integer() and 1<=v<=16:quantities.append(int(v))
+        except (ValueError,TypeError,AttributeError):pass
+    return directors,dates,max(quantities,default=None)
+
 def enrich(client,g,old,now):
     pages=discover(client,g)
     if not pages:
@@ -174,13 +206,31 @@ def enrich(client,g,old,now):
         if thumb.startswith('https://upload.wikimedia.org/') and a.get('pageimage'):
             d['image']={'url':thumb,'source':'https://commons.wikimedia.org/wiki/File:'+quote(a['pageimage'].replace(' ','_'))};break
     item=p.get('pageprops',{}).get('wikibase_item')
-    if item and re.fullmatch(r'Q\d+',item) and not d.get('genres'):
+    if item and re.fullmatch(r'Q\d+',item) and (not d.get('genres') or not d.get('technicalScan')):
         try:
             ent=client.get('www.wikidata.org',action='wbgetentities',ids=item,props='claims').get('entities',{}).get(item,{})
-            ids=list(dict.fromkeys(v for claim in ent.get('claims',{}).get('P136',[]) if claim.get('rank')!='deprecated' for v in [claim.get('mainsnak',{}).get('datavalue',{}).get('value',{}).get('id')] if v and re.fullmatch(r'Q\d+',v)))[:10]
-            if ids:
-                labels=client.get('www.wikidata.org',action='wbgetentities',ids='|'.join(ids),props='labels',languages='fr|en',languagefallback=1).get('entities',{})
-                d['genres']=[value for q in ids for value in [labels.get(q,{}).get('labels',{}).get('fr',{}).get('value') or labels.get(q,{}).get('labels',{}).get('en',{}).get('value')] if value]
+            claims=ent.get('claims',{})
+            ids=list(dict.fromkeys(v for claim in claims.get('P136',[]) if claim.get('rank')!='deprecated' for v in [claim.get('mainsnak',{}).get('datavalue',{}).get('value',{}).get('id')] if v and re.fullmatch(r'Q\d+',v)))[:10]
+            directors,dates,players=technical_claims(claims)
+            # Ignore unnamed regions. Q identifiers are validated before the label request.
+            all_ids=list(dict.fromkeys(ids+directors+[q for q,_ in dates]))
+            all_ids=[q for q in all_ids if isinstance(q,str) and re.fullmatch(r'Q\d+',q)][:50]
+            labels=client.get('www.wikidata.org',action='wbgetentities',ids='|'.join(all_ids),props='labels',languages='fr|en',languagefallback=1).get('entities',{}) if all_ids else {}
+            def label(q):
+                l=labels.get(q,{}).get('labels',{})
+                return l.get('fr',{}).get('value') or l.get('en',{}).get('value')
+            genres=[label(q) for q in ids if label(q)]
+            if genres and not d.get('genres'):d['genres']=genres
+            tech=dict(d.get('technical',{}))
+            if directors and all(label(q) for q in directors):tech['director']=' · '.join(label(q) for q in directors)
+            if dates:
+                releases=[{'place':label(q),'date':day} for q,day in dates if label(q)]
+                if releases:tech['countryReleases']=releases
+            if players:tech['players']='Jusqu’à '+str(players)+' (Wikidata)'
+            if tech:
+                tech['source']='https://www.wikidata.org/wiki/'+item
+                d['technical']=tech
+            d['technicalScan']=True
         except (Stop, ValueError, KeyError, TypeError, OSError):
             pass
     # Keep browser's existing more comprehensive score lookup active.
