@@ -50,7 +50,7 @@ def main():
     pid=platform[0]['id']; result=dict(old); games={}
     for batch in chunks(sorted(matched)):
         slugs=','.join(json.dumps(s) for s in batch)
-        rows=api.query('games',f'fields id,slug,name,alternative_names.name,platforms,game_modes.name,release_dates.platform,release_dates.y,release_dates.m,release_dates.d,release_dates.date,release_dates.category,release_dates.date_format.format,release_dates.region,release_dates.release_region.region; where slug = ({slugs}) & platforms = ({pid}); limit 500;')
+        rows=api.query('games',f'fields id,slug,name,alternative_names.name,platforms,genres.name,themes.name,game_modes.name,release_dates.platform,release_dates.y,release_dates.m,release_dates.d,release_dates.date,release_dates.category,release_dates.date_format.format,release_dates.region,release_dates.release_region.region; where slug = ({slugs}) & platforms = ({pid}); limit 500;')
         for g in rows:games[g['slug']]=g
     durations={}; players={}
     for batch in chunks(sorted({g['id'] for g in games.values()})):
@@ -85,6 +85,9 @@ def main():
             if g['id'] in players:v['players']='Jusqu’à '+str(players[g['id']])+' en local (IGDB)'
             # Game modes and time-to-beat are game-wide; only use single-platform records.
             if set(g.get('platforms',[]))=={pid}:
+                for key in ('genres','themes'):
+                    vals=[m['name'] for m in g.get(key,[]) if isinstance(m,dict) and m.get('name')]
+                    if vals:v[key]=vals
                 modes=[m['name'] for m in g.get('game_modes',[]) if isinstance(m,dict) and m.get('name')]
                 if modes:v['modes']=modes
                 d=durations.get(g['id'])
