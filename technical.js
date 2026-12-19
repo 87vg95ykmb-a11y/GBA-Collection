@@ -1,0 +1,1 @@
+window.GBA_TECH = {};
