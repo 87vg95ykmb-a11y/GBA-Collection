@@ -50,11 +50,25 @@ jobs:
           else
             python3 scripts/update_catalogue.py --limit 75 --requests 240 --seconds 420
           fi
+      - name: Enrichir les fiches techniques IGDB
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: |
+          if [ -z "$IGDB_CLIENT_ID" ] || [ -z "$IGDB_CLIENT_SECRET" ]; then
+            echo "Identifiants IGDB indisponibles ; données antérieures conservées."
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! grep -Fxq 'window.GBA_TECH = {};' technical.js; then
+            exit 0
+          fi
+          python3 scripts/update_technical.py
       - name: Conserver l’historique
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prices.js pricecharting.js catalogue-updates.js
+          git add prices.js pricecharting.js catalogue-updates.js technical.js
           if ! git diff --cached --quiet; then
             git commit -m "Actualiser les données GBA"
             git push origin main
@@ -63,7 +77,7 @@ jobs:
       - name: Préparer les fichiers publics
         run: |
           mkdir -p _site
-          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js _site/
+          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js museum-insights.js technical.js _site/
           cp -r images _site/
       - uses: actions/upload-pages-artifact@v3
         with:
