@@ -144,9 +144,24 @@ const QL_ORIGINAL_TITLES={
   clip:'M25 79 L47 61 L76 49 L108 45 L133 49 L156 64 L162 47 L197 41 L215 48 L224 66 L246 43 L287 16 L311 43 L316 47 L376 43 L388 64 L410 52 L439 58 L448 72 L501 70 L471 193 L440 188 L412 170 L374 173 L355 164 L331 169 L311 155 L284 172 L258 166 L241 155 L219 160 L199 171 L184 164 L163 178 L146 166 L119 191 L78 196 Z M106 188 L134 179 L176 177 L212 172 L262 168 L311 169 L354 174 L404 182 L425 191 L444 205 L447 225 L437 240 L404 246 L397 260 L370 271 L321 275 L265 271 L220 272 L181 267 L165 255 L150 240 L122 249 Z'
  }
 };
+function qlDetectedTitle(c,im,x,y,w,h,uid){
+ const cover=window.GBA_COVERS?.[c.id],rec=window.GBA_LABEL_LOGOS?.records?.[c.id];
+ if(!rec||rec.status!=='matched'||!Array.isArray(rec.box)||rec.box.length!==4||!rec.box.every(Number.isFinite)||im?.kind!=='cover')return '';
+ let key='';
+ if(cover?.provider==='IGDB'&&im.url.endsWith('/'+cover.imageId+'.jpg'))key='IGDB:'+cover.imageId;
+ else if(cover?.provider==='Libretro'&&im.url.includes('/'+cover.commit+'/Named_Boxarts/')){
+  try{if(decodeURIComponent(im.url.split('/').pop())===cover.file)key='Libretro:'+cover.commit+':'+cover.file}catch{}
+ }
+ if(!key||rec.key!==key)return '';
+ const [a,b,cw,ch]=rec.box;if(a<0||b<0||cw<=0||ch<=0||a+cw>1.001||b+ch>1.001)return '';
+ const view=[a*im.w,b*im.h,cw*im.w,ch*im.h].map(n=>n.toFixed(3)).join(' ');
+ // Crop the actual printed title, with its native artwork; never invent a font.
+ return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+view+'" preserveAspectRatio="xMidYMid meet" overflow="hidden"><image x="0" y="0" width="'+im.w+'" height="'+im.h+'" href="'+E(im.url)+'" preserveAspectRatio="none"/></svg>';
+}
 function qlOriginalTitle(c,im,x,y,w,h,uid){
  const rec=QL_ORIGINAL_TITLES[c.id];
- if(!rec||im?.kind!=='cover'||!im.url.includes('/'+rec.imageId+'.jpg'))return '';
+ if(im?.kind!=='cover')return '';
+ if(!rec||!im.url.includes('/'+rec.imageId+'.jpg'))return qlDetectedTitle(c,im,x,y,w,h,uid);
  const mask=uid+'-original-title';
  return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+rec.view+'" preserveAspectRatio="xMidYMid meet" overflow="hidden"><defs><clipPath id="'+mask+'"><path d="'+rec.clip+'"/></clipPath></defs><image x="0" y="0" width="'+rec.w+'" height="'+rec.h+'" href="'+E(im.url)+'" preserveAspectRatio="none" clip-path="url(#'+mask+')"/></svg>';
 }
@@ -213,7 +228,7 @@ function qlCustomList(){
  $('#ql-framing').value=qlFraming.get(select.value)||'auto';$('#ql-title-mode').value=qlTitleMode.get(select.value)||'auto';
  $('#ql-logo-wrap').hidden=$('#ql-title-mode').value!=='upload';
  const c=GBA_BY_ID.get(select.value),im=c&&withImage&&mode==='label'?qlArtwork(c).image:null;
- $('#ql-custom-info').textContent=!enabled?'Choisis un jeu pour ajuster son cadrage.':!withImage?'Réactive l’illustration pour utiliser le titre de la jaquette.':$('#ql-title-mode').value==='upload'?(qlLogos.has(select.value)?'Logo importé pour cette planche.':'Importe un logo-titre dont tu disposes ; PNG transparent conseillé.'):(im?.kind==='cover'?(QL_ORIGINAL_TITLES[c.id]&&im.url.includes('/'+QL_ORIGINAL_TITLES[c.id].imageId+'.jpg')?'Logo original identifié · utilisé automatiquement.':'Le recadrage du titre utilise la vraie jaquette. Ajuste la zone si nécessaire.'):im?.kind==='gameplay'?'Fond : capture de gameplay. Utilise la typographie ou un logo importé.':'Si aucune jaquette ne peut être chargée, la typographie reste lisible.');
+ $('#ql-custom-info').textContent=!enabled?'Choisis un jeu pour ajuster son cadrage.':!withImage?'Réactive l’illustration pour utiliser le titre de la jaquette.':$('#ql-title-mode').value==='upload'?(qlLogos.has(select.value)?'Logo importé pour cette planche.':'Importe un logo-titre dont tu disposes ; PNG transparent conseillé.'):(im?.kind==='cover'?((QL_ORIGINAL_TITLES[c.id]&&im.url.includes('/'+QL_ORIGINAL_TITLES[c.id].imageId+'.jpg')||qlDetectedTitle(c,im,0,0,1,1,'test'))?'Logo original identifié · utilisé automatiquement.':'Le recadrage du titre utilise la vraie jaquette. Ajuste la zone si nécessaire.'):im?.kind==='gameplay'?'Fond : capture de gameplay. Utilise la typographie ou un logo importé.':'Si aucune jaquette ne peut être chargée, la typographie reste lisible.');
 }
 $('#ql-custom-game').onchange=qlCustomList;
 $('#ql-framing').onchange=e=>{const id=$('#ql-custom-game').value;if(id)qlFraming.set(id,e.target.value);refresh()};
