@@ -134,14 +134,14 @@ function qlTitleText(c,text,x,y,w,h){
  fs=Math.max(2.2,fs);rows=wrap(fs);const count=Math.max(1,Math.floor(h/(fs*1.16)));
  if(rows.length>count){rows=rows.slice(0,count);let last=rows[count-1];while(last.length>2&&ctx&&ctx.measureText(last+'…').width/10>w)last=last.slice(0,-1);rows[count-1]=last+'…'}
  const start=y+(h-rows.length*fs*1.16)/2+fs;
- return rows.map((row,i)=>'<text x="'+x+'" y="'+(start+i*fs*1.16)+'" fill="#fff" font-family="'+E(type.family)+'" font-size="'+fs+'" font-weight="'+type.weight+'" font-style="'+(type.italic?'italic':'normal')+'" letter-spacing=".02" stroke="#18142b" stroke-width=".08" paint-order="stroke">'+E(row)+'</text>').join('');
+ return rows.map((row,i)=>'<text x="'+x+'" y="'+(start+i*fs*1.16)+'" fill="#fff" font-family="'+E(type.family)+'" font-size="'+fs+'" font-weight="'+type.weight+'" font-style="'+(type.italic?'italic':'normal')+'" letter-spacing=".02" stroke="#18142b" stroke-width=".19" stroke-linejoin="round" paint-order="stroke">'+E(row)+'</text>').join('');
 }
 function label(c){
- const size=Math.min(H-7,W*.46,28),tx=Math.min(3,W*.06),qx=W-size-2.2,qy=(H-size)/2,tw=qx-tx-1.6;
+ const size=Math.min(H-7,W*.46,24),tx=Math.min(3,W*.06),qx=W-size-2.2,qy=(H-size)/2,tw=qx-tx-1.6;
  const uid='ql-'+String(c.id).replace(/[^a-zA-Z0-9_-]/g,''),art=withImage?qlArtwork(c):null,im=art?.image,
        hue=String(c.id).split('').reduce((n,k)=>(n*31+k.charCodeAt(0))%360,254);
  const head=Math.min(6,H*.20),foot=Math.min(5.5,H*.17),titleH=H-head-foot-2,placement=qlFraming.get(c.id)||'auto';
- let out='<defs><clipPath id="'+uid+'-clip"><rect width="'+W+'" height="'+H+'" rx="1"/></clipPath><linearGradient id="'+uid+'-shade"><stop offset="0%" stop-color="#161328" stop-opacity=".91"/><stop offset="47%" stop-color="#1b1730" stop-opacity=".65"/><stop offset="100%" stop-color="#201733" stop-opacity=".16"/></linearGradient><linearGradient id="'+uid+'-base" x2="1" y2="1"><stop stop-color="#292044"/><stop offset="100%" stop-color="hsl('+hue+',42%,39%)"/></linearGradient></defs>';
+ let out='<defs><clipPath id="'+uid+'-clip"><rect width="'+W+'" height="'+H+'" rx="1"/></clipPath><linearGradient id="'+uid+'-shade"><stop offset="0%" stop-color="#161328" stop-opacity=".72"/><stop offset="47%" stop-color="#1b1730" stop-opacity=".40"/><stop offset="100%" stop-color="#201733" stop-opacity=".08"/></linearGradient><linearGradient id="'+uid+'-base" x2="1" y2="1"><stop stop-color="#292044"/><stop offset="100%" stop-color="hsl('+hue+',42%,39%)"/></linearGradient></defs>';
  out+='<g clip-path="url(#'+uid+'-clip)">'+r(0,0,W,H,'url(#'+uid+'-base)');
  if(im)out+=qlPicture(im,0,0,W,H,placement);
  else out+='<path d="M'+(W*.46)+' 0H'+W+'V'+H+'H'+(W*.8)+'Z" fill="#fff" opacity=".09"/><path d="M'+(W*.57)+' 0H'+W+'V'+H+'H'+(W*.91)+'Z" fill="#fff" opacity=".07"/>';
