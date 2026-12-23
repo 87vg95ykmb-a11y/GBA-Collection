@@ -10,6 +10,7 @@ src={
  'tesseract/tesseract-core-simd-lstm.wasm.js':cdn+'tesseract.js-core@5.0.0/tesseract-core-simd-lstm.wasm.js',
  'tesseract/tesseract-core-lstm.wasm.js':cdn+'tesseract.js-core@5.0.0/tesseract-core-lstm.wasm.js',
  'tesseract/eng.traineddata':'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata',
+ 'tesseract/accurate/jpn.traineddata':'https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/jpn.traineddata',
  'tesseract/jpn.traineddata':'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/jpn.traineddata',
  'transformers/transformers.min.js':cdn+'@xenova/transformers@2.17.2/dist/transformers.min.js',
  'transformers/ort-wasm.wasm':cdn+'@xenova/transformers@2.17.2/dist/ort-wasm.wasm',
@@ -22,3 +23,4 @@ for name,url in src.items():
     if dest.stat().st_size<1000:raise ValueError('Resource unexpectedly small: '+name)
     if dest.suffix=='.wasm' and dest.read_bytes()[:4]!=b'\0asm':raise ValueError('Invalid WASM: '+name)
     print(name,dest.stat().st_size)
+
