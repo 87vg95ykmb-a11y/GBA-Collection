@@ -45,7 +45,7 @@ class Assets(HTMLParser):
         if tag=='script' and a.get('src'):self.urls.append(a['src'])
         if tag=='link' and a.get('href') and a.get('rel') in ('stylesheet','manifest','icon','apple-touch-icon'):self.urls.append(a['href'])
 parser=Assets();parser.feed((root/'index.html').read_text(encoding='utf-8'))
-core=['index.html','manifest.webmanifest','translation.html','translation.js?v=4','translation-matching.js?v=1','translation-worker.js?v=3']
+core=['index.html','manifest.webmanifest','translation.html','translation.js?v=5','translation-matching.js?v=2','translation-worker.js?v=3']
 for url in parser.urls:
     u=urlsplit(url)
     if u.scheme or u.netloc:continue
@@ -70,7 +70,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=aw
  try{const c=await caches.open(SDK);if(!await c.match(SDK_URL)){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),3500);try{const r=await fetch(SDK_URL,{mode:'no-cors',credentials:'omit',signal:controller.signal});if(r.ok||r.type==='opaque')await c.put(SDK_URL,r)}finally{clearTimeout(timeout)}}}catch{}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CORE)await caches.delete(key);await self.clients.claim()})()));
-self.addEventListener('message',event=>{if(event.data?.type==='GBA_ACTIVATE')event.waitUntil(self.skipWaiting());if(event.data?.type==='GBA_TRANSLATION_CHECK')event.ports?.[0]?.postMessage({type:'GBA_TRANSLATION_V4'})});
+self.addEventListener('message',event=>{if(event.data?.type==='GBA_ACTIVATE')event.waitUntil(self.skipWaiting());if(event.data?.type==='GBA_TRANSLATION_CHECK')event.ports?.[0]?.postMessage({type:'GBA_TRANSLATION_V5'})});
 async function coreResponse(request,key=request){const cache=await caches.open(CORE),hit=await cache.match(key);return hit||fetch(request)}
 async function publicAsset(request,name,max){const cache=await caches.open(name),hit=await cache.match(request);if(hit)return hit;const response=await fetch(request);if(response.ok||response.type==='opaque'){try{await cache.put(request,response.clone());const keys=await cache.keys();for(const k of keys.slice(0,Math.max(0,keys.length-max)))await cache.delete(k)}catch{}}return response}
 self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||r.headers.has('authorization'))return;const u=new URL(r.url);
@@ -87,3 +87,4 @@ self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'|
 '''
 (root/'sw.js').write_text(worker.replace('__VERSION__',json.dumps(version)).replace('__ASSETS__',json.dumps(core,ensure_ascii=False)),encoding='utf-8')
 print(f'GBA PWA {version} · {len(core)} ressources locales · {sum((root/urlsplit(u).path).stat().st_size for u in core)/1024/1024:.1f} Mio')
+
