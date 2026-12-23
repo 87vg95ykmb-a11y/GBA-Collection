@@ -1,7 +1,7 @@
 /* Local translation; no OCR text is sent to any service. */
 import {pipeline,env} from './translation-assets/transformers/transformers.min.js';
 env.allowLocalModels=false;
-env.useBrowserCache=true;
+env.useBrowserCache=false;
 env.backends.onnx.wasm.numThreads=1;
 env.backends.onnx.wasm.proxy=false;
 env.backends.onnx.wasm.wasmPaths=new URL('./translation-assets/transformers/',self.location.href).href;
@@ -24,8 +24,10 @@ async function translate(lang,text){
 }
 async function cached(lang){
  if(!self.caches)return false;
- const cache=await caches.open('transformers-cache');const keys=(await cache.keys()).map(k=>k.url);
- return (lang==='ja'?['ja','en']:['en']).every(k=>{const files=keys.filter(url=>url.includes('/'+names[k]+'/'));return ['config.json','tokenizer.json','tokenizer_config.json','encoder_model_quantized.onnx','decoder_model_merged_quantized.onnx'].every(file=>files.some(url=>url.endsWith('/'+file)))});
+ const cache=await caches.open('gba-museum-translation-models-v1');
+ const files=['config.json','tokenizer.json','tokenizer_config.json','generation_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'];
+ for(const key of (lang==='ja'?['ja','en']:['en']))for(const file of files)if(!await cache.match('https://huggingface.co/'+names[key]+'/resolve/main/'+file))return false;
+ return true;
 }
 let queue=Promise.resolve();
 self.onmessage=e=>{const {id,kind,lang,text}=e.data;queue=queue.then(async()=>{try{

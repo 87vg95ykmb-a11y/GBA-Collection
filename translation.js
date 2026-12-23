@@ -1,7 +1,7 @@
 /* Camera and local OCR controller — works without an account. */
 (()=>{'use strict';
 const $=id=>document.getElementById('tr-'+id),lang=$('lang'),status=$('status'),progress=$('progress'),video=$('video'),photo=$('photo'),view=$('view'),crop=$('crop'),overlay=$('overlay'),original=$('original'),result=$('result');
-const CACHE='gba-museum-translation-assets-v1',base=new URL('./translation-assets/',location.href);
+const CACHE='gba-museum-translation-assets-v1',MODEL_CACHE='gba-museum-translation-models-v1',base=new URL('./translation-assets/',location.href);
 const common=['tesseract/tesseract.min.js','tesseract/worker.min.js','tesseract/tesseract-core-simd-lstm.wasm.js','tesseract/tesseract-core-lstm.wasm.js','transformers/transformers.min.js','transformers/ort-wasm.wasm','transformers/ort-wasm-simd.wasm'];
 const ranges={bottom:[.04,.55,.92,.41],middle:[.04,.23,.92,.54],full:[.02,.02,.96,.96],top:[.04,.04,.92,.43]};
 let stream=null,source=null,ocr=null,ocrLang='',engine=null,seq=0,pending=new Map(),ready=false,busy=false,preparing=false,loop=0,lastText='',lastResult='',objectUrl='',registration=null,requestVersion=0,modelError='';
@@ -16,6 +16,18 @@ video.addEventListener('resize',()=>{if(source===video)aspect(video.videoWidth,v
 function aspect(w,h){if(w&&h){view.style.aspectRatio=w+' / '+h;view.style.maxHeight='none';view.style.width='100%'}positionCrop()}
 function assetPaths(l){return common.concat('tesseract/'+(l==='ja'?'jpn':'eng')+'.traineddata').map(p=>new URL(p,base).href)}
 async function localAssets(l){if(!window.caches)return false;const cache=await caches.open(CACHE);for(const url of assetPaths(l))if(!await cache.match(url))return false;return true}
+const modelNames={en:'opus-mt-en-fr',ja:'opus-mt-ja-en'};
+const modelFiles=['config.json','tokenizer.json','tokenizer_config.json','generation_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'];
+function modelUrls(l){return (l==='ja'?['ja','en']:['en']).flatMap(k=>modelFiles.map(f=>'https://huggingface.co/Xenova/'+modelNames[k]+'/resolve/main/'+f))}
+async function prepareModels(l){
+ const cache=await caches.open(MODEL_CACHE),urls=modelUrls(l);
+ for(let i=0;i<urls.length;i++){
+  const url=urls[i];if(await cache.match(url))continue;
+  tell('Téléchargement des modèles · fichier '+(i+1)+'/'+urls.length+' · '+url.split('/').pop()+'…');showProgress(45+45*i/urls.length);
+  if(!navigator.onLine)throw Error('Modèle incomplet. Reconnecte-toi au Wi-Fi.');
+  await cache.add(new Request(url,{mode:'cors',credentials:'omit',cache:'default'}));
+ }
+}
 async function prepareAssets(l){const cache=await caches.open(CACHE),urls=assetPaths(l);for(let i=0;i<urls.length;i++){showProgress(5+35*i/urls.length);if(!await cache.match(urls[i]))await cache.add(new Request(urls[i],{cache:'reload'}))}}
 function script(url){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Bibliothèque OCR indisponible.'))};document.head.appendChild(s)})}
 async function getOCR(l){
@@ -58,6 +70,7 @@ $('prepare').onclick=async()=>{
   if(navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
   if(!await localAssets(l)){if(!navigator.onLine)throw Error('Connecte-toi au Wi-Fi pour télécharger cette langue.');await prepareAssets(l)}
   await getOCR(l);
+  await prepareModels(l);
   tell('Chargement des modèles de traduction…');showProgress();const data=await rpc('prepare',l);ready=true;
   const stored=data.cached&&await localAssets(l)&&!!navigator.serviceWorker.controller;
   tell(stored?'Prêt hors ligne pour cette langue. Vérifie une fois en mode avion avant de partir.':'Moteur prêt pour cette session, mais stockage hors ligne non confirmé. Libère de l’espace ou réessaie.',!stored);

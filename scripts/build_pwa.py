@@ -61,7 +61,7 @@ worker=r'''/* GBA Museum — generated on each Pages deployment. */
 'use strict';
 const PREFIX='gba-museum-core-',CORE=PREFIX+__VERSION__,MEDIA='gba-museum-public-media-v1',SDK='gba-museum-public-sdk-v1';
 const BASE=new URL(self.registration.scope),ASSETS=__ASSETS__.map(x=>new URL(x,BASE).href),ASSET_SET=new Set(ASSETS),SHELL=new URL('index.html',BASE).href;
-const TRANSLATION='gba-museum-translation-assets-v1',TRANSLATION_PATH=new URL('translation-assets/',BASE).pathname,TRANSLATION_PAGE=new URL('translation.html',BASE).href;
+const TRANSLATION='gba-museum-translation-assets-v1',TRANSLATION_MODELS='gba-museum-translation-models-v1',TRANSLATION_PATH=new URL('translation-assets/',BASE).pathname,TRANSLATION_PAGE=new URL('translation.html',BASE).href;
 const SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';
 function isPage(u){return u.origin===BASE.origin&&(u.pathname===BASE.pathname||u.pathname===BASE.pathname+'index.html')}
 function isCover(u){return u.protocol==='https:'&&((u.hostname==='images.igdb.com'&&u.pathname.startsWith('/igdb/image/upload/'))||(u.hostname==='raw.githubusercontent.com'&&u.pathname.startsWith('/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/')))}
@@ -78,6 +78,8 @@ self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'|
  if(r.mode==='navigate'&&u.origin===BASE.origin&&u.pathname===new URL(TRANSLATION_PAGE).pathname){event.respondWith(coreResponse(r,TRANSLATION_PAGE));return}
  if(u.origin===BASE.origin&&u.pathname.startsWith(TRANSLATION_PATH)){event.respondWith((async()=>{const cache=await caches.open(TRANSLATION);return (await cache.match(r))||fetch(r)})());return}
  if(u.origin===BASE.origin&&ASSET_SET.has(u.href)){event.respondWith(coreResponse(r));return}
+ if(u.origin==='https://huggingface.co'&&/^\/Xenova\/opus-mt-(?:en-fr|ja-en)\/resolve\/main\/(?:config\.json|tokenizer\.json|tokenizer_config\.json|generation_config\.json|onnx\/(?:encoder_model|decoder_model_merged)_quantized\.onnx)$/.test(u.pathname)){
+ event.respondWith((async()=>{const cache=await caches.open(TRANSLATION_MODELS);return (await cache.match(r))||fetch(r)})());return}
  if(r.destination==='image'&&isCover(u)){event.respondWith(publicAsset(r,MEDIA,36));return}
  if(r.destination==='script'&&u.href===SDK_URL){event.respondWith(publicAsset(r,SDK,1));return}
  // Requests to Supabase, Wikipedia, YouTube, eBay, PriceCharting, etc. stay on the network.
