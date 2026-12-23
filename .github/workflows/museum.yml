@@ -84,7 +84,7 @@ jobs:
       - name: Préparer les fichiers publics
         run: |
           mkdir -p _site
-          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js museum-insights.js technical.js museum-discovery.js museum-labels.js label-logos.js pwa.js translation.html translation.js translation-worker.js _site/
+          cp index.html style.css app.js games.js prices.js pricecharting.js covers.js catalogue-updates.js sync.js museum-insights.js technical.js museum-discovery.js museum-labels.js label-logos.js pwa.js translation.html translation.js translation-worker.js translation-matching.js _site/
           cp -r images _site/
           python3 scripts/build_translation.py _site
           python3 scripts/build_pwa.py _site

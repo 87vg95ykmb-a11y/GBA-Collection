@@ -1,0 +1,43 @@
+/* Local dialogue alignment. No network, no game ROMs, no copyrighted script bundled. */
+(function(root){'use strict';
+const W=48,H=18,MAX=16000;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function norm(text,lang='ja'){let s=String(text||'').normalize('NFKC').toLowerCase();if(lang==='ja')s=s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));return s.replace(/[^\p{L}\p{N}]/gu,'')}
+function distance(a,b){if(a===b)return 0;if(a.length>b.length)[a,b]=[b,a];let prev=Array.from({length:a.length+1},(_,i)=>i),row=new Uint16Array(a.length+1);for(let j=1;j<=b.length;j++){row[0]=j;for(let i=1;i<=a.length;i++)row[i]=Math.min(row[i-1]+1,prev[i]+1,prev[i-1]+(a[i-1]===b[j-1]?0:1));[prev,row]=[row,prev]}return prev[a.length]}
+function grams(s){let g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));return g}
+function overlap(a,b){if(!a.size||!b.size)return 0;let hit=0;for(const x of a)if(b.has(x)) hit++;return 2*hit/(a.size+b.size)}
+function parse(data,filename='Dialogues',lang='ja'){
+ let x=String(data).replace(/^\uFEFF/,'').trim(),obj;
+ if(!x)throw Error('Le fichier est vide.');
+ if(x.startsWith('{')||x.startsWith('[')){obj=JSON.parse(x);if(Array.isArray(obj))obj={entries:obj}}
+ else{obj={entries:[]};for(const line of x.split(/\r?\n/)){if(!line.trim()||line.trim().startsWith('#'))continue;const parts=line.split('\t');if(parts.length<2)throw Error('Format TSV : une ligne = texte original, tabulation, texte français.');if(/^(original|japonais|anglais|source)$/i.test(parts[0].trim())&&/^(fr|français|translation|traduction)$/i.test(parts[1].trim()))continue;obj.entries.push({original:parts[0],fr:parts.slice(1).join('\t')})}}
+ if(!Array.isArray(obj.entries)||obj.entries.length<1||obj.entries.length>MAX)throw Error('Le pack doit contenir 1 à '+MAX+' dialogues.');
+ const language=['ja','en'].includes(obj.language)?obj.language:lang;
+ const entries=obj.entries.map((e,i)=>{const a=String(e.original??e.source??e.ja??e.en??'').trim(),b=String(e.fr??e.translation??e.french??'').trim();if(!a||!b||a.length>1200||b.length>1800)throw Error('Dialogue '+(i+1)+' : texte manquant ou trop long.');return {original:a,fr:b,visuals:Array.isArray(e.visuals)?e.visuals.filter(v=>typeof v==='string'&&/^[01]{864}$/.test(v)).slice(0,4):[]}});
+ return {title:String(obj.title||filename.replace(/\.[^.]+$/,'')).trim().slice(0,120),language,code:String(obj.code||'').slice(0,30),note:String(obj.note||'').slice(0,500),entries};
+}
+function compile(pack){let idx=new Map(),items=pack.entries.map((e,i)=>{let n=norm(e.original,pack.language),g=grams(n);for(const token of g){let list=idx.get(token)||[];list.push(i);idx.set(token,list)}return {i,n,g,fr:e.fr,visuals:e.visuals||[]}});return {pack,items,idx}}
+function rank(compiled,text,position=-1){const q=norm(text,compiled.pack.language).slice(0,350);if(q.length<2)return [];const g=grams(q),counts=new Map();for(const t of g)for(const i of compiled.idx.get(t)||[])counts.set(i,(counts.get(i)||0)+1);
+ let pool=new Set([...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,100).map(e=>e[0]));for(let i=Math.max(0,position-8);i<=Math.min(compiled.items.length-1,position+16);i++)pool.add(i);
+ // Very short menu items need exact lookup, not just continuity.
+ for(const item of compiled.items)if(item.n===q)pool.add(item.i);
+ const out=[];for(const i of pool){const item=compiled.items[i],n=item.n.slice(0,350);if(!n)continue;const ratio=Math.min(n.length,q.length)/Math.max(n.length,q.length);if(ratio<.5)continue;const edit=1-distance(q,n)/Math.max(q.length,n.length),sim=q===n?1:.8*edit+.2*overlap(g,item.g);const bonus=position>=0&&i!==position&&i>=position-2&&i<=position+12?.035:0;out.push({i,similarity:sim,score:sim+bonus,exact:q===n})}
+ return out.sort((a,b)=>b.score-a.score).slice(0,8)}
+function verdict(compiled,matches,text,confidence){if(!matches.length)return null;const top=matches[0],q=norm(text,compiled.pack.language),other=matches.find(x=>compiled.items[x.i].fr!==compiled.items[top.i].fr);const gap=top.similarity-(other?.similarity||0);if(top.exact&&(q.length>=3||confidence>=70)&&(!other||gap>=.10))return top;if(q.length>=5&&confidence>=35&&top.similarity>=.82&&gap>=.10)return top;return null}
+function percentiles(gray){const hist=new Uint32Array(256);for(const g of gray)hist[g]++;const quantile=p=>{let s=0;for(let i=0;i<256;i++){s+=hist[i];if(s>=gray.length*p)return i}return 255};return {lo:quantile(.04),mid:quantile(.50),hi:quantile(.96),p90:quantile(.90)}}
+function otsu(gray){let h=new Uint32Array(256),total=0;for(const v of gray){h[v]++;total+=v}let left=0,count=0,max=-1,threshold=128;for(let i=0;i<255;i++){count+=h[i];left+=i*h[i];if(!count||count===gray.length)continue;let v=count*(gray.length-count)*(left/count-(total-left)/(gray.length-count))**2;if(v>max){max=v;threshold=i}}return threshold}
+// Locate a broad bright rectangular dialogue panel against a darker game screen.
+function detect(gray,w,h){const p=percentiles(gray),threshold=Math.max(105,p.mid+Math.max(20,(p.p90-p.mid)*.38));const rows=[];for(let y=1;y<h-1;y++){let start=-1,last=-1,bright=0,best=null;for(let x=1;x<w-1;x++){if(gray[y*w+x]>=threshold){if(start<0)start=x;last=x;bright++}if(start>=0&&(x-last>Math.max(4,Math.floor(w*.12))||x===w-2)){const span=last-start+1;if(span>=w*.43&&bright/span>.52&&(!best||span>best[1]-best[0]))best=[start,last+1];start=-1;last=-1;bright=0}}rows.push(best)}
+ let groups=[],g=null;for(let y=0;y<rows.length;y++){const r=rows[y];if(!r)continue;if(g&&y+1-g.end<=Math.max(3,Math.round(h*.025))&&Math.min(g.right,r[1])-Math.max(g.left,r[0])>w*.38){g.end=y+2;g.left=Math.min(g.left,r[0]);g.right=Math.max(g.right,r[1]);g.rows++}else{if(g)groups.push(g);g={start:y+1,end:y+2,left:r[0],right:r[1],rows:1}}}if(g)groups.push(g);
+ let best=null;for(const v of groups){const cw=v.right-v.left,ch=v.end-v.start;if(ch<h*.035||ch>h*.36||cw/ch<1.6||v.rows<3)continue;const area=cw*ch,score=area*(cw/w);if(!best||score>best.score)best={...v,score}}if(!best)return null;
+ const dx=(best.right-best.left)*.035,dy=(best.end-best.start)*.11;return [(best.left+dx)/w,(best.start+dy)/h,(best.right-best.left-2*dx)/w,(best.end-best.start-2*dy)/h];
+}
+// Save a compact shape fingerprint of the actual text crop, not the surrounding game scene.
+function fingerprint(gray,w,h){const p=percentiles(gray);if(p.hi-p.lo<20)return null;let inverted=p.mid<(p.lo+p.hi)/2,t=otsu(gray);let ink=new Uint8Array(w*h),minx=w,miny=h,maxx=0,maxy=0,n=0;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){let v=gray[y*w+x],on=inverted?v>t:v<=t;if(on){ink[y*w+x]=1;minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y);n++}}
+ if(n<15||n>w*h*.5||maxx-minx<3||maxy-miny<2)return null;let s='';for(let j=0;j<H;j++)for(let i=0;i<W;i++){let x1=Math.floor(minx+i*(maxx-minx+1)/W),x2=Math.max(x1+1,Math.ceil(minx+(i+1)*(maxx-minx+1)/W)),y1=Math.floor(miny+j*(maxy-miny+1)/H),y2=Math.max(y1+1,Math.ceil(miny+(j+1)*(maxy-miny+1)/H));let sum=0;for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++)sum+=ink[y*w+x]||0;s+=sum/((x2-x1)*(y2-y1))>=.29?'1':'0'}return s}
+function shape(a,b,dx=0,dy=0){let intersection=0,union=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let l=a[y*W+x]==='1',xx=x+dx,yy=y+dy,r=xx>=0&&xx<W&&yy>=0&&yy<H&&b[yy*W+xx]==='1';if(l||r)union++;if(l&&r)intersection++}return union?intersection/union:0}
+function visualRank(compiled,fp){if(!fp)return [];let out=[];for(const e of compiled.items){if(!e.visuals.length)continue;let similarity=0;for(const v of e.visuals)similarity=Math.max(similarity,shape(fp,v));out.push({i:e.i,similarity})}out.sort((a,b)=>b.similarity-a.similarity);for(const e of out.slice(0,8))for(const v of compiled.items[e.i].visuals)for(const dx of [-1,0,1])for(const dy of [-1,0,1])e.similarity=Math.max(e.similarity,shape(fp,v,dx,dy));return out.sort((a,b)=>b.similarity-a.similarity).slice(0,8)}
+function visualVerdict(compiled,rank){let top=rank[0];if(!top)return null;const other=rank.find(r=>compiled.items[r.i].fr!==compiled.items[top.i].fr);return top.similarity>=.87&&(!other||top.similarity-other.similarity>=.10)?top:null}
+function quality(t,lang,confidence){const chars=[...String(t).normalize('NFKC')],letters=chars.filter(c=>/[\p{L}\p{N}]/u.test(c)),match=letters.filter(c=>lang==='ja'?/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c):/[a-zA-ZÀ-ÿ]/.test(c));return Number.isFinite(confidence)&&confidence>=65&&letters.length>=2&&match.length/letters.length>=.65}
+root.GBATranslationMatch={parse,compile,norm,rank,verdict,detect,percentiles,otsu,fingerprint,visualRank,visualVerdict,quality,clamp};
+})(typeof window==='undefined'?globalThis:window);
