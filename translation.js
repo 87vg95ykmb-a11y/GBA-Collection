@@ -19,6 +19,7 @@ async function localAssets(l){if(!window.caches)return false;const cache=await c
 const modelNames={en:'opus-mt-en-fr',ja:'opus-mt-ja-en'};
 const modelFiles=['config.json','tokenizer.json','tokenizer_config.json','generation_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'];
 function modelUrls(l){return (l==='ja'?['ja','en']:['en']).flatMap(k=>modelFiles.map(f=>'https://huggingface.co/Xenova/'+modelNames[k]+'/resolve/main/'+f))}
+async function localModels(l){const cache=await caches.open(MODEL_CACHE);for(const url of modelUrls(l))if(!await cache.match(url))return false;return true}
 async function prepareModels(l){
  const cache=await caches.open(MODEL_CACHE),urls=modelUrls(l);
  for(let i=0;i<urls.length;i++){
@@ -38,7 +39,7 @@ async function getOCR(l){
  await ocr.setParameters({tessedit_pageseg_mode:Tesseract.PSM.SINGLE_BLOCK,preserve_interword_spaces:'0'});ocrLang=l;return ocr;
 }
 function worker(){
- if(engine)return engine;engine=new Worker('./translation-worker.js',{type:'module'});
+ if(engine)return engine;engine=new Worker('./translation-worker.js?v=3',{type:'module'});
  engine.onmessage=e=>{let m=e.data;if(m.kind==='progress'){
    if(preparing||busy){const file=(m.file||'').split('/').pop();tell((m.model==='ja'?'Japonais–anglais':'Anglais–français')+' : '+(file||'chargement du moteur')+(Number.isFinite(m.progress)?' · '+Math.round(m.progress)+' %':'')+'…');showProgress(Number.isFinite(m.progress)?m.progress:null)}return
  }const p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);m.ok?p.resolve(m):p.reject(Error(m.error))};
@@ -53,13 +54,16 @@ async function ensureSW(){
  registration.addEventListener('updatefound',()=>{registration.installing?.addEventListener('statechange',update);update()});update();
  if(!navigator.serviceWorker.controller)await new Promise(resolve=>{const done=()=>{navigator.serviceWorker.removeEventListener('controllerchange',done);resolve()};navigator.serviceWorker.addEventListener('controllerchange',done);setTimeout(done,5000)});
  if(!navigator.serviceWorker.controller)throw Error('Actualise la page après installation du mode hors ligne.');
+ if(navigator.onLine)await registration.update().catch(()=>{});
  if(registration.waiting)throw Error('Une nouvelle version est prête : touche Actualiser l’application.');
+ const supported=await new Promise(resolve=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve(false)},1800);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.type==='GBA_TRANSLATION_V3')};navigator.serviceWorker.controller.postMessage({type:'GBA_TRANSLATION_CHECK'},[channel.port2])});
+ if(!supported){if(registration.waiting)$('update').hidden=false;throw Error('Le traducteur attend le nouveau module hors ligne. Actualise l’application depuis son écran d’accueil, puis reviens ici.')}
 }
 $('update').onclick=()=>{if(registration?.waiting){$('update').disabled=true;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});registration.waiting.postMessage({type:'GBA_ACTIVATE'})}};
 async function check(){
  ready=false;controls();try{
-  if(!await localAssets(lang.value)){tell(navigator.onLine?'Prépare cette langue avec le Wi-Fi avant de jouer.':'Cette langue n’est pas encore téléchargée. Reconnecte-toi au Wi-Fi.');return}
-  const cache=await rpc('check',lang.value);ready=cache.cached;const installed=!!navigator.serviceWorker.controller;
+  if(!await localAssets(lang.value)){tell(navigator.onLine?'Télécharge le pack de cette langue en Wi-Fi avant de jouer.':'Cette langue n’est pas encore téléchargée. Reconnecte-toi au Wi-Fi.');return}
+  ready=await localModels(lang.value);const installed=!!navigator.serviceWorker.controller;
   tell(ready&&installed?'Ressources locales disponibles. Tu peux ouvrir la caméra.':ready?'Ressources téléchargées. Actualise la page pour activer le mode hors ligne.':'Le modèle doit encore être préparé pour cette langue.');
  }catch(e){tell('Préparation nécessaire : '+e.message,true)}finally{controls()}
 }
@@ -72,7 +76,7 @@ $('prepare').onclick=async()=>{
   await getOCR(l);
   await prepareModels(l);
   tell('Chargement des modèles de traduction…');showProgress();const data=await rpc('prepare',l);ready=true;
-  const stored=data.cached&&await localAssets(l)&&!!navigator.serviceWorker.controller;
+  const stored=await localModels(l)&&await localAssets(l)&&!!navigator.serviceWorker.controller;
   tell(stored?'Prêt hors ligne pour cette langue. Vérifie une fois en mode avion avant de partir.':'Moteur prêt pour cette session, mais stockage hors ligne non confirmé. Libère de l’espace ou réessaie.',!stored);
  }catch(e){ready=false;tell('Préparation impossible : '+e.message+' Réessaie avec le Wi-Fi et suffisamment d’espace libre.',true)}finally{preparing=false;progress.hidden=true;controls()}
 };
