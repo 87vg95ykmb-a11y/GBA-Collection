@@ -36,7 +36,7 @@ def icon(n,path):
     raw=b''.join(b'\0'+p[y*n*3:(y+1)*n*3] for y in range(n))
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 for n in (180,192,512):icon(n,icons/f'icon-{n}.png')
-manifest={"id":"./","name":"GBA Museum","short_name":"GBA Museum","description":"Catalogue mondial et collection personnelle Game Boy Advance","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"}]}
+manifest={"id":"./","name":"GBA Museum","short_name":"GBA Museum","description":"Catalogue mondial et collection personnelle Game Boy Advance","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"},{"name":"Traduction","url":"./translation.html"}]}
 (root/'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 class Assets(HTMLParser):
     def __init__(self):super().__init__();self.urls=[]
@@ -45,7 +45,7 @@ class Assets(HTMLParser):
         if tag=='script' and a.get('src'):self.urls.append(a['src'])
         if tag=='link' and a.get('href') and a.get('rel') in ('stylesheet','manifest','icon','apple-touch-icon'):self.urls.append(a['href'])
 parser=Assets();parser.feed((root/'index.html').read_text(encoding='utf-8'))
-core=['index.html','manifest.webmanifest']
+core=['index.html','manifest.webmanifest','translation.html','translation.js','translation-worker.js']
 for url in parser.urls:
     u=urlsplit(url)
     if u.scheme or u.netloc:continue
@@ -61,6 +61,7 @@ worker=r'''/* GBA Museum — generated on each Pages deployment. */
 'use strict';
 const PREFIX='gba-museum-core-',CORE=PREFIX+__VERSION__,MEDIA='gba-museum-public-media-v1',SDK='gba-museum-public-sdk-v1';
 const BASE=new URL(self.registration.scope),ASSETS=__ASSETS__.map(x=>new URL(x,BASE).href),ASSET_SET=new Set(ASSETS),SHELL=new URL('index.html',BASE).href;
+const TRANSLATION='gba-museum-translation-assets-v1',TRANSLATION_PATH=new URL('translation-assets/',BASE).pathname,TRANSLATION_PAGE=new URL('translation.html',BASE).href;
 const SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1';
 function isPage(u){return u.origin===BASE.origin&&(u.pathname===BASE.pathname||u.pathname===BASE.pathname+'index.html')}
 function isCover(u){return u.protocol==='https:'&&((u.hostname==='images.igdb.com'&&u.pathname.startsWith('/igdb/image/upload/'))||(u.hostname==='raw.githubusercontent.com'&&u.pathname.startsWith('/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/')))}
@@ -74,6 +75,8 @@ async function coreResponse(request,key=request){const cache=await caches.open(C
 async function publicAsset(request,name,max){const cache=await caches.open(name),hit=await cache.match(request);if(hit)return hit;const response=await fetch(request);if(response.ok||response.type==='opaque'){try{await cache.put(request,response.clone());const keys=await cache.keys();for(const k of keys.slice(0,Math.max(0,keys.length-max)))await cache.delete(k)}catch{}}return response}
 self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||r.headers.has('authorization'))return;const u=new URL(r.url);
  if(r.mode==='navigate'&&isPage(u)){event.respondWith(coreResponse(r,SHELL));return}
+ if(r.mode==='navigate'&&u.origin===BASE.origin&&u.pathname===new URL(TRANSLATION_PAGE).pathname){event.respondWith(coreResponse(r,TRANSLATION_PAGE));return}
+ if(u.origin===BASE.origin&&u.pathname.startsWith(TRANSLATION_PATH)){event.respondWith((async()=>{const cache=await caches.open(TRANSLATION);return (await cache.match(r))||fetch(r)})());return}
  if(u.origin===BASE.origin&&ASSET_SET.has(u.href)){event.respondWith(coreResponse(r));return}
  if(r.destination==='image'&&isCover(u)){event.respondWith(publicAsset(r,MEDIA,36));return}
  if(r.destination==='script'&&u.href===SDK_URL){event.respondWith(publicAsset(r,SDK,1));return}
