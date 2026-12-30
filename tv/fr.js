@@ -15,15 +15,23 @@ function localizedRecord(id,m){
  const [intro,gameplay]=museumFrenchEdits[id]||[];
  const source=m.summary||'';
  const french=source&&hash===frenchDigest(source)?translation:'';
- return {...m,reviewed,originalGenres:m.genres||[],genres:(m.genres||[]).map(g=>museumFrenchGenres[g]||g),intro:intro||m.intro||french||'',gameplay:gameplay||m.gameplay||'',french,adapted:!!intro};
+ const n=window.tvNotices?.[id];
+ const notice=!intro&&!m.intro&&(!french||n?.[3])?n:null;
+ return {...m,notice,reviewed,originalGenres:m.genres||[],genres:(m.genres?.length?m.genres:notice?.[1]||[]).map(g=>museumFrenchGenres[g]||g),intro:intro||m.intro||notice?.[0]||french||'',gameplay:gameplay||m.gameplay||'',french,adapted:!!intro};
 }
 function frenchParagraphs(t,lang='fr'){
  return '<div class="fr-copy" lang="'+lang+'">'+esc(t)+'</div>';
 }
+function noticeCredit(n){
+ const ref=n[2],vg=ref.startsWith('v'),direct=ref.startsWith('https://');
+ const url=direct?ref:vg?'https://github.com/OpenVGDB/OpenVGDB/releases/tag/v29.0':'https://gamesdb.launchbox-app.com/games/dbid/'+ref;
+ const label=direct?new URL(url).hostname:vg?'OpenVGDB · fiche '+ref.slice(1):'LaunchBox';
+ return (n[3]?'Notice du musée':'Extrait traduit automatiquement · anglais → français')+' · <a target="_blank" rel="noopener" href="'+esc(url)+'">'+esc(label)+'</a>';
+}
 function frenchSummary(c,m){
  if(!tvSystems[c.system])return m.intro?frenchParagraphs(m.intro):'';
  const source=m.summary||'';
- const detail=m.adapted?'Adaptation du musée':m.reviewed?'Traduction révisée · anglais → français':m.french?'Traduction automatique contextualisée · anglais → français':'';
+ const detail=m.notice?noticeCredit(m.notice):m.adapted?'Adaptation du musée':m.reviewed?'Traduction révisée · anglais → français':m.french?'Traduction automatique contextualisée · anglais → français':'';
  const text=m.intro?frenchParagraphs(m.intro):source?frenchParagraphs(source,'en'):'<p class="muted">Synopsis à documenter.</p>';
  const side=source&&m.french?'<details class="fr-compare"><summary>Comparer le texte anglais et sa traduction</summary><div class="fr-pair"><section><h3>Original · IGDB</h3>'+frenchParagraphs(source,'en')+'</section><section><h3>'+(m.reviewed?'Traduction révisée':'Traduction automatique')+'</h3>'+frenchParagraphs(m.french)+'</section></div></details>':'';
  return '<article class="fr-summary">'+(detail?'<small class="muted">'+detail+'</small>':'')+text+(m.gameplay?'<h3>Comment jouer</h3>'+frenchParagraphs(m.gameplay):'')+'</article>'+side;
