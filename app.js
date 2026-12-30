@@ -228,11 +228,11 @@ mergeGames();
 const clean=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const url=g=>location.href.split('?')[0].split('#')[0]+'?jeu='+encodeURIComponent(g.id);
 const edition=g=>({'Japon':'JAP JP','USA':'USA NTSC','France':'FR français','Europe':'PAL EUR'})[g.region]||'';
-const query=g=>[g.ebayQuery||g.title,'GBA',g.region==='Japon'?'JAP':g.region==='USA'?'USA':g.region==='France'?'FR':g.region==='Europe'?'PAL':''].filter(Boolean).join(' ');
+const query=g=>[g.ebayQuery||g.title,g.pcConsole||'GBA',g.region==='Japon'?'JAP':g.region==='USA'?'USA':g.region==='France'?'FR':g.region==='Europe'?'PAL':''].filter(Boolean).join(' ');
 const ebay=g=>'https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent(query(g))+'&_sacat=139973&LH_BIN=1&LH_ItemCondition=3000&_sop=12';
 const sold=g=>ebay(g)+'&LH_Sold=1&LH_Complete=1';
 const wiki=g=>'https://fr.wikipedia.org/w/index.php?search='+encodeURIComponent(g.title+' jeu vidéo');
-const pricechart=g=>g.pcUrl||'https://www.pricecharting.com/search-products?q='+encodeURIComponent((g.pcTitle||g.title)+' '+(g.region==='Japon'?'JP GameBoy Advance':g.region==='USA'?'GameBoy Advance':'PAL GameBoy Advance'))+'&type=prices';
+const pricechart=g=>g.pcUrl||'https://www.pricecharting.com/search-products?q='+encodeURIComponent((g.pcTitle||g.title)+' '+(g.pcConsole|| (g.region==='Japon'?'JP GameBoy Advance':g.region==='USA'?'GameBoy Advance':'PAL GameBoy Advance')))+'&type=prices';
 function points(g){
  const byDate={};
  for(const p of [...(remote.series?.[g.id]||[]),...(localPrices[g.id]||[])])if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.avg)&&p.avg>0&&p.count>=1&&p.count<=10)byDate[p.date]=p;
@@ -291,15 +291,15 @@ const GBA_GAMEPLAY = {"eu-554":{"yt":"d2pNOcWuRlk","start":715,"dm":"x9nthi2"},"
 const GBA_VIDEO_SECONDS=120;
 const gbaVideoDuration=v=>Number.isInteger(v?.duration)&&v.duration>=5&&v.duration<=120?v.duration:GBA_VIDEO_SECONDS;
 function gbaVideoSearch(title,provider='youtube'){
- const q=encodeURIComponent(title+' GBA gameplay');
+ const q=encodeURIComponent(title+' gameplay');
  return provider==='dailymotion'?'https://www.dailymotion.com/search/'+q+'/videos':'https://www.youtube.com/results?search_query='+q;
 }
 function gbaVideoFor(c){
- const v=c&&GBA_GAMEPLAY[c.id];
+ const v=c?.system?{yt:euCached(c).yt||'',start:0}:c&&GBA_GAMEPLAY[c.id];
  return v&&/^[A-Za-z0-9_-]{11}$/.test(v.yt)&&Number.isInteger(v.start)&&v.start>=0?v:null;
 }
 function gbaGameplayMarkup(c,title,markup){
- const v=gbaVideoFor(c),name=c?.title||title;
+ const v=gbaVideoFor(c),name=(c?.title||title)+' '+platforms[platform(c)];
  if(!v)return markup+'<div class="gba-gameplay-links"><a target="_blank" rel="noopener" href="'+esc(gbaVideoSearch(name))+'">Chercher du gameplay</a> · <a target="_blank" rel="noopener" href="'+esc(gbaVideoSearch(name,'dailymotion'))+'">Dailymotion</a></div>';
  const source='https://www.youtube.com/watch?v='+v.yt+'&t='+v.start+'s';
  const alt=v.dm?' · <a target="_blank" rel="noopener" href="https://www.dailymotion.com/video/'+esc(v.dm)+'">Dailymotion</a>':'';
@@ -1996,6 +1996,7 @@ const EU_OWNED={'001':'eu-554','002':'eu-555','003':'eu-556','004':'eu-560','005
 const platforms={all:'Toutes',gb:'Game Boy',gbc:'Game Boy Color',gba:'Game Boy Advance',dual:'Color compatible GB'};
 const platform=c=>c?.system||'gba';
 const scope=new URLSearchParams(location.search).get('console');
+document.documentElement.dataset.console=scope||'all';
 const inScope=c=>scope==='dual'?c.dual:!Object.hasOwn(platforms,scope)||scope==='all'||platform(c)===scope;
 function platformMenu(){
  const url=new URL(location.href);
@@ -2009,12 +2010,23 @@ function classicDetail(c,z){
  const zones=gbaZones(c);
  if(!zones.includes(z))z=zones[0];
  const copies=euOwnedList(c);
- const label=platforms[c.system];
+ document.documentElement.dataset.console=c.system;
+ const label=platforms[c.system], m=euCached(c);
+ const img=gbaExternalCover(c,true,z);
+ const illustration=img?'<img style="max-width:100%;max-height:340px" referrerpolicy="no-referrer" src="'+esc(img.url)+'" alt="'+esc(c.title)+'">':'';
+ const feature='<section class="classic-feature panel"><div>'+gbaGameplayMarkup(c,c.title,illustration)+'</div><div><h2>'+esc(m.genres?.join(' · ')||'Présentation')+'</h2>'+
+ (m.intro?'<p>'+esc(m.intro)+'</p>':m.summary?'<p lang="en">'+esc(m.summary)+'</p>':'')+
+ (m.review?'<h3>Avis de la rédaction du musée</h3><p>'+esc(m.review)+'</p>':'')+
+ (m.score?'<p>Critiques IGDB · '+m.score+'/100 ('+m.votes+' avis)</p>':'')+
+ (m.source?'<a href="'+esc(m.source)+'" target="_blank" rel="noopener">Source IGDB</a> · ':'')+
+ '<a href="https://www.google.com/search?q='+encodeURIComponent(c.title+' '+label+' test critique')+'" target="_blank" rel="noopener">Rechercher des tests</a></div></section>';
  document.title=c.title+' · '+label;
  app.innerHTML='<a class="back" href="?catalogue=world&console='+c.system+'">‹ '+label+'</a><section class="hero"><div><span class="meta">'+label+(c.dual?' · Compatible Game Boy':'')+'</span><h1>'+esc(c.title)+'</h1><p>'+esc(c.aliases.join(' · '))+'</p></div></section>'+
- '<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
+ feature+'<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
  '<div class="classic-private"><div class="actions"><select id="edition" aria-label="Édition">'+zones.map(k=>'<option value="'+k+'" '+(k===z?'selected':'')+'>'+GBA_ZONE_LABEL[k]+'</option>').join('')+'</select><button class="button primary" id="classic-add">Ajouter à ma collection</button>'+gbaWishButton(c.id)+'</div>'+
- copies.map(g=>'<p>'+esc(g.region)+' · #'+esc(g.id)+' '+gbaRemoveButton(g)+'</p>').join('')+gbaMyRatingPanel(c)+'</div></section>';
+ copies.map(g=>'<p>'+esc(g.region)+' · #'+esc(g.id)+' '+gbaRemoveButton(g)+'</p>').join('')+gbaMyRatingPanel(c)+'</div></section>'+gbaMarketPanel(c);
+ gbaBindMarket(c,z);gbaBindGameplay(c);
+ document.querySelector('#edition').onchange=e=>classicDetail(c,e.target.value);
  document.querySelector('#classic-add').onclick=()=>{
   const zone=document.querySelector('#edition').value;
   const result=gbaAddEdition(c,zone);
@@ -4045,6 +4057,7 @@ const EU_CACHE_KEY='gbaMuseum.eu.enrichment.v1';
 let euCache=read(EU_CACHE_KEY,{});
 if(!euCache||typeof euCache!=='object'||Array.isArray(euCache))euCache={};
 const euCached=c=>{
+ if(c.system)return window.classicMedia?.[c.id]||{};
  const local=euCache[c.id]||{},shared=window.GBA_DAILY?.records?.[c.id]||{};
  if(!shared.article)return local;
  const [older,newer]=(Number(local.loaded)||0)>(Number(shared.loaded)||0)?[shared,local]:[local,shared];
@@ -4254,7 +4267,7 @@ function renderGBACatalogue(initialZone='',wishlistOnly=false){
   document.querySelector('#eu-next').disabled=document.querySelector('#eu-next2').disabled=page>=num-1;
   document.querySelector('#eu-grid').innerHTML=results.slice(page*per,(page+1)*per).map(c=>{
    const name=initialZone?(c.localTitles[initialZone]||c.title):c.title,owned=euOwnedList(c);
-   return '<div class="gba-wish-card"><a class="game" href="?titre='+encodeURIComponent(c.id)+(initialZone?'&zone='+initialZone:'')+'"><div class="game-media">'+euThumb(c,euCached(c))+'</div><div class="game-content"><span class="meta">'+platforms[platform(c)]+' · '+esc(gbaYearLabel(c,initialZone))+'</span><h2>'+esc(name)+'</h2>'+(name!==c.title?'<p class="muted tiny">'+esc(c.title)+'</p>':'')+'<div class="score-chips">'+gbaZoneChips(c)+'</div><p class="muted tiny">'+esc(euGenre(c)||'Genre à compléter')+'</p>'+gbaCardRatings(c)+(c.system?'':gbaTileCotes(c,initialZone))+'<div class="score-chips" style="margin-top:auto">'+(owned.length?'<span class="score-chip up gba-owned-label">✓ '+esc([...new Set(owned.map(gbaRegionLabel))].join(' · '))+'</span>':'<span class="score-chip">À collectionner</span>')+'</div></div></a>'+gbaWishButton(c.id,wishlistOnly)+gbaPriceShortcuts(c,initialZone)+'</div>';
+   return '<div class="gba-wish-card"><a class="game" href="?titre='+encodeURIComponent(c.id)+(initialZone?'&zone='+initialZone:'')+'"><div class="game-media">'+euThumb(c,euCached(c))+'</div><div class="game-content"><span class="meta">'+platforms[platform(c)]+' · '+esc(gbaYearLabel(c,initialZone))+'</span><h2>'+esc(name)+'</h2>'+(name!==c.title?'<p class="muted tiny">'+esc(c.title)+'</p>':'')+'<div class="score-chips">'+gbaZoneChips(c)+'</div><p class="muted tiny">'+esc(euGenre(c)||'Genre à compléter')+'</p>'+gbaCardRatings(c)+(c.system?gbaPriceShortcuts(c,initialZone):gbaTileCotes(c,initialZone))+'<div class="score-chips" style="margin-top:auto">'+(owned.length?'<span class="score-chip up gba-owned-label">✓ '+esc([...new Set(owned.map(gbaRegionLabel))].join(' · '))+'</span>':'<span class="score-chip">À collectionner</span>')+'</div></div></a>'+gbaWishButton(c.id,wishlistOnly)+gbaPriceShortcuts(c,initialZone)+'</div>';
   }).join('')||(wishlistOnly&&!gbaUser.wishlist.length?'<div class="panel gba-wish-empty"><h2>Ta liste est vide</h2><p class="muted">Sélectionne les jeux que tu aimerais acheter dans le catalogue.</p><a class="button primary" href="?catalogue=world">Explorer le catalogue</a></div>':'<p class="no-results">Aucun jeu ne correspond.</p>');
   gbaBindWishlist(wishlistOnly?draw:null);
   document.querySelectorAll('[data-quick-price]').forEach(form=>{form.onsubmit=e=>{
@@ -4424,6 +4437,12 @@ async function gbaRetrieveWikiReviews(lang,p,sections){
  }return out;
 }
 function gbaMarketLinks(c,z){
+ if(c.system){
+  const name=c.localTitles[z]||c.title, region={JP:'JP ',NA:'',EU:'PAL '}[z];
+  const pc=encodeURIComponent(name+' '+region+(c.system==='gb'?'GameBoy':'GameBoy Color'));
+  const eb='https://www.ebay.fr/sch/i.html?_sacat=139973&_nkw='+encodeURIComponent(name+' "'+platforms[c.system]+'" '+({JP:'Japan',NA:'USA',EU:'PAL'})[z]+' -Advance'+(c.system==='gb'?' -Color':''));
+  return {pc:'https://www.pricecharting.com/search-products?q='+pc+'&type=prices',eb,sold:eb+'&LH_Sold=1&LH_Complete=1'};
+ }
  const g=euOwnedList(c).find(g=>gbaPersonalZone(g)===z),name=c.localTitles[z]||c.title;
  const region=GBA_ZONE_PERSONAL[z],q={title:name,region,ebayQuery:name+' '+({EU:'PAL',JP:'Japan',NA:'USA'})[z]};
  return {pc:g?pricechart(g):pricechart(q),eb:ebay(q),sold:'https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent(query(q))+'&_sacat=139973&LH_Sold=1&LH_Complete=1'};
@@ -4478,7 +4497,7 @@ function gbaRecordPrice(c,z,date,pcText,ebText){
 function gbaBindMarket(c,initialZone){
  for(const z of gbaZones(c))document.querySelector('#gba-market-form-'+z).onsubmit=e=>{e.preventDefault();const get=k=>document.querySelector('#gba-'+k+'-'+z).value,err=gbaRecordPrice(c,z,get('date'),get('pc'),get('eb'));
  if(err){document.querySelector('#gba-market-msg-'+z).textContent=err;return}
- renderEUDetail(c,initialZone);document.querySelector('#gba-market-details-'+z).open=true;document.querySelector('#gba-market-msg-'+z).textContent='Relevé enregistré.'};
+ (c.system?classicDetail:renderEUDetail)(c,initialZone);document.querySelector('#gba-market-details-'+z).open=true;document.querySelector('#gba-market-msg-'+z).textContent='Relevé enregistré.'};
 }
 function gbaSortScore(c,s){const r=gbaCritics(c);return s==='mine'?gbaMyRating(c)??-1:r[s]?.v??-1}
 
@@ -4486,7 +4505,12 @@ function gbaSortScore(c,s){const r=gbaCritics(c);return s==='mine'?gbaMyRating(c
 let gbaLocalCovers=read('gbaMuseum.manualCovers.v1',{});
 if(!gbaLocalCovers||typeof gbaLocalCovers!=='object'||Array.isArray(gbaLocalCovers))gbaLocalCovers={};
 const gbaCoverSearch=c=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent((c.localTitles?.EU||c.original||c.title)+' Game Boy Advance box art front');
-function gbaExternalCover(c,detailed=false){
+function gbaExternalCover(c,detailed=false,region=''){
+ if(c.system){
+  const m=euCached(c), boxes=m.boxes||{},file=boxes[region]||(!region&&(boxes.EU||boxes.NA||boxes.JP));
+  if(file)return {url:'https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy'+(c.system==='gbc'?'%20Color':'')+'/Named_Boxarts/'+file,caption:'Illustration Libretro',source:'https://thumbnails.libretro.com/'};
+  if(m.cover)return {url:'https://images.igdb.com/igdb/image/upload/t_cover_big/'+m.cover+'.jpg',caption:'IGDB',source:m.source};
+ }
  const manual=gbaLocalCovers[c.id];if(manual&&typeof manual.url==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(manual.url)){
   return {url:manual.url,caption:'Jaquette sélectionnée sur cet appareil',source:/^https:\/\//.test(manual.source||'')?manual.source:null,sourceLabel:'Source de la jaquette'};
  }

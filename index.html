@@ -18,6 +18,7 @@
 <script type="application/gba-resource" src="covers.js"></script>
 <script type="application/gba-resource" src="catalogue-updates.js"></script>
 <script type="application/gba-resource" src="technical.js"></script>
+<script type="application/gba-resource" src="classic-media.js"></script>
 <script type="application/gba-resource" src="app.js?v=4"></script>
 <script type="application/gba-resource" src="museum-insights.js?v=2"></script>
 <script type="application/gba-resource" src="museum-discovery.js?v=1"></script>
@@ -127,11 +128,27 @@ try{
 .systems .sys-gba{background:#dce7ff;color:#273d88}
 .systems [aria-current]{border-color:currentColor}
 .gba-guest .classic-private{display:none}
+
+:root{--ink:#302052;--accent:#6044b8;--paper:#f3f0fc}
+:root[data-console=gb]{--ink:#323930;--accent:#86214c;--paper:#e9ecdf}
+:root[data-console=gbc],:root[data-console=dual]{--ink:#352251;--accent:#6741c2;--paper:#f3edff}
+:root[data-console=gba]{--ink:#202857;--accent:#3949a2;--paper:#eef1fc}
+body{background:var(--paper);color:var(--ink)}
+.header .brand strong{font:900 clamp(18px,3vw,26px)/1.2 system-ui;letter-spacing:-.05em;color:var(--ink)}
+.header .brand strong:before{content:"";display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:1em;background:var(--accent);box-shadow:.47em -.23em #d64578}
+.systems a[aria-current]{background:var(--ink);color:white;border-color:transparent}
+.systems a:hover{outline:2px solid var(--accent)}
+.classic-feature{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;padding:24px;line-height:1.55;margin-bottom:16px}
+.classic-feature>div:first-child{text-align:center;align-self:center}
+.classic-feature img{border-radius:8px;box-shadow:0 6px 16px #21113529}
+.classic-feature h2{color:var(--accent)}
+.gba-guest .market form{display:none}
+@media(max-width:640px){.classic-feature{grid-template-columns:1fr;padding:16px}.systems a{flex-basis:40%}}
 </style></head>
 <body>
 <section id="gba-login-screen" aria-label="Connexion à Game Boy Museum"><div class="gba-login-card"><img class="gba-login-mark" src="pwa-icons/icon-192.png" alt=""><h1>Game Boy Museum</h1><p>Connecte-toi à ton profil de collectionneur.</p><form id="gba-gate-form"><fieldset id="gba-gate-fields" disabled><label>Adresse e-mail<input id="gba-gate-email" name="email" type="email" autocomplete="username" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Se connecter</button></fieldset></form><p id="gba-gate-status" class="gba-login-status" role="status" aria-live="polite">Vérification de la connexion…</p><div class="gba-login-links"><a id="gba-auth-switch" href="?inscription=1">Créer un compte</a><a href="?catalogue=world">Explorer le catalogue sans compte</a></div><noscript>Active JavaScript pour te connecter.</noscript></div></section>
 <header class="wrap header"><a class="brand" href="index.html" aria-label="Retour à la collection"><strong>Game Boy Museum</strong></a><a href="translation.html" class="nav-link">Traduction</a><a href="index.html" class="nav-link">Collection</a></header>
 <main id="app" class="wrap" aria-live="polite"></main>
-<footer class="wrap footer">Game Boy Museum · Catalogue personnel <span>Listes adaptées des contributeurs de Wikipédia (<a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_games">GB</a>, <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Color_games">GBC</a> et <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games">GBA</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Les prix sont des estimations, pas des garanties de vente. · Jaquettes : <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a> (lorsqu’elles sont disponibles).</span></footer>
+<footer class="wrap footer">Game Boy Museum · Catalogue personnel <span>Jaquettes GB/GBC · <a href="https://thumbnails.libretro.com/">Libretro</a> · Listes adaptées des contributeurs de Wikipédia (<a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_games">GB</a>, <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Color_games">GBC</a> et <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games">GBA</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Les prix sont des estimations, pas des garanties de vente. · Jaquettes : <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a> (lorsqu’elles sont disponibles).</span></footer>
 <noscript>Active JavaScript dans Safari pour consulter ton catalogue.</noscript>
 </body></html>
