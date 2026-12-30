@@ -30,7 +30,7 @@
 <script type="application/gba-resource" src="notices-fds.js?v=8"></script>
 <script type="application/gba-resource" src="revisions-fr.js?v=6.1"></script>
 <script type="application/gba-resource" src="fr.js?v=9"></script>
-<script type="application/gba-resource" src="app.js?v=10"></script>
+<script type="application/gba-resource" src="app.js?v=11"></script>
 <script type="application/gba-resource" src="museum-insights.js?v=3"></script>
 <script type="application/gba-resource" src="museum-discovery.js?v=10"></script>
 <script type="application/gba-resource" src="label-logos.js"></script>
@@ -48,6 +48,11 @@ html.gba-auth-locked #gba-login-screen{display:grid!important;min-height:100vh;m
 
 .gba-login-links{display:grid;gap:12px;margin-top:18px;text-align:center}.gba-login-links a{color:#51368b;font-weight:650}.header .gba-signup{background:#e8ddff!important;color:#38225f!important;border-color:#e8ddff!important}.header .gba-signin{background:#fff!important;color:#352356!important;border-color:white!important}
 .gba-guest #wishlist-nav,.gba-guest #mx-nav,.gba-guest #md-nav,.gba-guest .header a[href="index.html"].nav-link,.gba-guest .hero a[href="index.html"],.gba-guest .gba-catalogue-stats .stat:not(:first-child),.gba-guest #eu-owned,.gba-guest #gba-sort option[value="mine"],.gba-guest .gba-wish-toggle,.gba-guest .gba-quick-price,.gba-guest section:has(#gba-rating-form),.gba-guest details:has(#gba-backup),.gba-guest section:has(#gba-edition),.gba-guest #gba-cover-review,.gba-guest [id^="gba-market-details-"],.gba-guest #mx-acquisition,.gba-guest #mx-rarity form,.gba-guest .back[href="index.html"],.gba-guest [data-mx-tech],.gba-guest #ql-all,.gba-guest label:has(#ql-owned),.gba-guest #md-tour option[value="collection"],.gba-guest #md-tour option[value="wish"],.gba-guest #md-tour option[value="rec"]{display:none!important}.gba-guest .gba-catalogue-stats{grid-template-columns:1fr}
+ .sale-box{background:var(--paper,#faf8ff);border:1px solid #d6cfe9;padding:16px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+.sale-box h4{margin:0 0 10px}.sale-box summary{cursor:pointer;font-weight:700}
+.sale-price,.sale-form,.sale-form label{display:grid;gap:6px;min-width:0}
+.sale-price{border-left:4px solid #267764;padding:6px 12px;margin:10px 0}.sale-price strong{font-size:1.55rem;color:#186452}
+.sale-form{margin:14px 0;gap:12px}.sale-form input,.sale-form select,.sale-form textarea{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
 </style>
 
 <script>
@@ -153,7 +158,7 @@ body{background:var(--paper);color:var(--ink)}
 .classic-feature>div:first-child{text-align:center;align-self:center}
 .classic-feature img{border-radius:8px;box-shadow:0 6px 16px #21113529}
 .classic-feature h2{color:var(--accent)}
-.gba-guest .market form{display:none}
+.gba-guest .market form:not(.sale-form),.gba-guest details[id^="gba-market-details-"]{display:none}
 @media(max-width:640px){.classic-feature{grid-template-columns:1fr;padding:16px}.systems a{flex-basis:40%}}
 
 .systems .family{flex-basis:100%;margin:7px 0 0;text-transform:uppercase;letter-spacing:.11em;font-size:.73rem}
@@ -179,6 +184,11 @@ body{background:var(--paper);color:var(--ink)}
 .fr-terms p{margin:6px 0;font-size:.94rem}
 .fr-guide input{width:100%;max-width:500px;font-size:16px}
 .classic-feature:has(.fr-compare[open]){grid-template-columns:1fr}
+ .sale-box{background:var(--paper,#faf8ff);border:1px solid #d6cfe9;padding:16px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+.sale-box h4{margin:0 0 10px}.sale-box summary{cursor:pointer;font-weight:700}
+.sale-price,.sale-form,.sale-form label{display:grid;gap:6px;min-width:0}
+.sale-price{border-left:4px solid #267764;padding:6px 12px;margin:10px 0}.sale-price strong{font-size:1.55rem;color:#186452}
+.sale-form{margin:14px 0;gap:12px}.sale-form input,.sale-form select,.sale-form textarea{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
 </style></head>
 <body>
 <section id="gba-login-screen" aria-label="Connexion à Nintendo Retro Museum"><div class="gba-login-card"><img class="gba-login-mark" src="pwa-icons/icon-192.png" alt=""><h1>Nintendo Retro Museum</h1><p>Connecte-toi à ton profil de collectionneur.</p><form id="gba-gate-form"><fieldset id="gba-gate-fields" disabled><label>Adresse e-mail<input id="gba-gate-email" name="email" type="email" autocomplete="username" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Se connecter</button></fieldset></form><p id="gba-gate-status" class="gba-login-status" role="status" aria-live="polite">Vérification de la connexion…</p><div class="gba-login-links"><a id="gba-auth-switch" href="?inscription=1">Créer un compte</a><a href="?catalogue=world">Explorer le catalogue sans compte</a></div><noscript>Active JavaScript pour te connecter.</noscript></div></section>

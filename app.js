@@ -249,14 +249,15 @@ function scoreBadges(g){const cr=gbaCriticsFor(g);return '<div class="score-chip
 function ratings(g){const cr=gbaCriticsFor(g);return '<section class="panel ratings"><h2>Accueil critique</h2><div class="ratings-grid"><div><small>Metacritic · critiques</small><strong>'+score(cr.mc?.v??g.metacritic,'/100')+'</strong><p class="tiny muted">'+esc(cr.mc?.label||g.metacriticNote||(g.metacritic==null?'Aucune note GBA vérifiée':'Metascore GBA'))+'</p>'+((cr.mc?.url||g.metacriticUrl)?'<a class="button" href="'+esc(cr.mc?.url||g.metacriticUrl)+'" target="_blank" rel="noopener">Source</a>':'')+'</div><div><small>GameRankings · archive 2019</small><strong>'+score(cr.gr?.v??g.grScore,'%')+'</strong><p class="tiny muted">'+esc(cr.gr?.label||(g.grReviews?g.grReviews+' critiques agrégées':g.grScore!=null?'Score archivé':'Aucune note GBA vérifiée'))+'</p><a class="button" href="'+esc(cr.gr?.url||grURL)+'" target="_blank" rel="noopener">Source / archive</a></div>'+gbaRegionalReviewHTML(cr)+'</div>'+(g.ratingsNote?'<p class="notice">'+esc(g.ratingsNote)+'</p>':'')+(g.id==='031'?'<p class="muted">Les deux jeux de cette compilation sont évalués séparément ; aucune moyenne artificielle n’a été créée.</p>':'')+'</section>'}
 function pcMarket(g){let p=pcReference(g),hist=pcPoints(g).slice(-12).reverse();return '<section class="market panel"><h2>PriceCharting · cote de référence</h2><div class="market-top"><div><div class="market-value">'+usd(p?.avg)+'</div><p class="'+trendClass(g,'pc')+'">'+esc(trendText(g,'pc'))+'</p><small>'+esc(pcLabel(p))+'</small>'+(p?.source==='archive'?'<p class="notice">Cotation d’un index antérieur ; date exacte inconnue. Non incluse dans la courbe ni le total.</p>':'')+'</div><div>'+chart(g,false,'pc')+'</div></div><p class="muted">Cartouche seule (loose), région '+esc(g.pcConsole||'à confirmer')+'. Prix PriceCharting calculé à partir de ventes conclues ; montant en dollars US. La cote suppose un exemplaire standard, sans correction pour l’état particulier de ta cartouche.</p><div class="actions"><a class="button primary" href="'+esc(pricechart(g))+'" target="_blank" rel="noopener">Voir PriceCharting et son historique</a>'+(p?.url?'<a class="button" href="'+esc(p.url)+'" target="_blank" rel="noopener">Source du relevé</a>':'')+'</div><details><summary>Enregistrer une cote PriceCharting</summary><p class="muted">Sur PriceCharting, sélectionne la région correcte et la valeur Loose en USD ; entre le montant affiché et la date de consultation. Aucun abonnement nécessaire pour un relevé manuel.</p><form id="pc-form"><div class="price-inputs"><label>Date<input id="pc-date" type="date" max="'+today()+'" value="'+today()+'" required></label><label>Prix en USD<input id="pc-price" inputmode="decimal" placeholder="USD" required></label></div><button class="primary" type="submit">Enregistrer la cote</button> <button type="button" id="export-pc-detail">Exporter pricecharting.js</button><p class="message" id="pc-message"></p></form></details><details><summary>Historique PriceCharting ('+hist.length+(pcPoints(g).length>12?' derniers':'')+')</summary>'+(hist.length?'<table class="history"><thead><tr><th>Date</th><th>Cote</th><th>Source</th></tr></thead><tbody>'+hist.map(x=>'<tr><td>'+esc(fmtDate(x.date))+'</td><td>'+usd(x.avg)+'</td><td>'+esc(pcLabel(x))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Aucune observation datée.</p>')+'</details></section>'}
 
-const value=g=>latest(g)?.avg??g.value??null;
+const legacyValue=g=>latest(g)?.avg??g.value??null;
+const value=g=>copyEstimate(g)?.mid??matchedPrice(g,"ebay")?.avg??legacyValue(g);
 const age=p=>Math.max(0,Math.floor((new Date(today())-new Date(p.date))/86400000));
 function recent(g,kind='ebay'){let until=new Date(today());let start=new Date(until-55*86400000);return (kind==='pc'?pcPoints(g):points(g)).filter(p=>new Date(p.date)>=start&&new Date(p.date)<=until)}
 function trend(g,kind='ebay'){let p=recent(g,kind);if(p.length<2)return null;return (p.at(-1).avg/p[0].avg-1)*100}
 function trendText(g,kind='ebay'){let t=trend(g,kind);return t===null?'Historique à constituer':(t>0?'+':'')+t.toLocaleString('fr-FR',{maximumFractionDigits:1})+' % sur la période'}
 function trendClass(g,kind='ebay'){const t=trend(g,kind);return t===null||t===0?'muted':t>0?'up':'down'}
 function source(p){return p.source==='ebay'?'eBay automatique':'Relevé manuel eBay'}
-function status(g){let p=latest(g);return p?(p.count<10?'Partiel · ':'')+p.count+'/10 annonces'+(age(p)>7?' · ancien':''):g.value!=null?'Estimation initiale':'Pas de cote'}
+function status(g){let p=matchedPrice(g,'ebay')||latest(g);return p?(p.count<10?'Partiel · ':'')+p.count+'/10 annonces'+(age(p)>7?' · ancien':''):g.value!=null?'Estimation initiale':'Pas de cote'}
 function chart(g,small=false,kind='ebay'){
  const p=recent(g,kind);const n=p.length;
  if(!n)return small?'<span class="flat">—</span>':'<div class="chart-empty">Aucune observation datée enregistrée.<br>La courbe se construira après les premiers relevés.</div>';
@@ -279,10 +280,10 @@ function exportPC(){const series={...pcRemote.series};for(const g of allGames){l
 function renderHome(){
  const allGames=windowMuseumGames().filter(g=>inScope(GBA_BY_ID.get(euMatches(g))));
  const GBA_CATALOGUE=windowMuseumTitles().filter(inScope);
- const baseCount=GBA_CATALOGUE.filter(c=>euOwned(c)).length;let pcObserved=allGames.filter(g=>pcLatest(g)).length,pcTotal=allGames.reduce((a,g)=>a+(pcLatest(g)?.avg||0),0);let total=allGames.reduce((s,g)=>s+(value(g)||0),0),missing=allGames.filter(g=>value(g)==null).length;
- app.innerHTML='<section class="hero"><div><h1>Ma collection</h1><p class="muted">Tes jeux, leur histoire et leur valeur.</p></div><div class="actions"><a href="?catalogue=world" class="button">Catalogue mondial</a><a id="add" class="button primary" href="?rechercher=1">Rechercher un jeu</a></div></section><section class="stats"><div class="stat"><small>Références</small><strong>'+allGames.length+'</strong><small>Exemplaires</small></div><div class="stat"><small>Total indicatif € (eBay / anciennes estimations)</small><strong>'+money(total)+'</strong><small>'+missing+' sans estimation</small></div><div class="stat"><small>PriceCharting · relevés datés</small><strong>'+usd(pcTotal)+'</strong><small>'+pcObserved+' / '+allGames.length+' références</small></div><div class="stat"><small>Progression du catalogue</small><strong>'+baseCount+' / '+GBA_CATALOGUE.length+'</strong><small>'+Math.round(baseCount/GBA_CATALOGUE.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">PriceCharting (USD) et eBay (EUR) sont deux cotations indépendantes. Les anciens index non datés ne comptent pas dans le total PriceCharting. Les courbes affichent uniquement des observations réelles.</p><div class="controls"><input id="q" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu"><select id="r" aria-label="Région"><option value="">Toutes régions</option>'+[...new Set(allGames.map(g=>g.region))].map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="genre" aria-label="Genre"><option value="">Tous les genres</option>'+[...new Set(allGames.flatMap(genreOptions))].sort((a,b)=>a.localeCompare(b,'fr')).map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="sort" aria-label="Trier"><option value="title">Titre A–Z</option><option value="pc">Cote PriceCharting décroissante</option><option value="value">Valeur eBay / estimée décroissante</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option><option value="year">Année</option></select></div><p class="count" id="count"></p><div class="grid" id="list"></div><details class="panel form-section"><summary>Sauvegarde et partage de mes modifications</summary><p class="muted">Tes ajouts manuels sont enregistrés sur cet appareil. Pour les partager avec ton iPhone, télécharge les fichiers modifiés et remplace-les sur ton hébergement GitHub Pages.</p><div class="actions" style="margin-top:12px"><button id="export-games">Exporter games.js</button><button id="export-prices">Exporter prices.js</button><button id="export-pc">Exporter pricecharting.js</button></div></details>'+gbaBackupUI()+'<div id="editor"></div>';
+ const baseCount=GBA_CATALOGUE.filter(c=>euOwned(c)).length;const datedPC=allGames.map(g=>matchedPrice(g,'pc')||pcLatest(g)).filter(Boolean),pcObserved=datedPC.length,pcTotal=datedPC.reduce((a,p)=>a+p.avg,0);const covered=allGames.map(copyEstimate).filter(Boolean),subtotal=covered.reduce((sum,r)=>sum+r.mid,0);let total=allGames.reduce((s,g)=>s+(value(g)||0),0),missing=allGames.filter(g=>value(g)==null).length;
+ app.innerHTML='<section class="hero"><div><h1>Ma collection</h1><p class="muted">Tes jeux, leur histoire et leur valeur.</p></div><div class="actions"><a href="?catalogue=world" class="button">Catalogue mondial</a><a id="add" class="button primary" href="?rechercher=1">Rechercher un jeu</a></div></section><section class="stats"><div class="stat"><small>Références</small><strong>'+allGames.length+'</strong><small>Exemplaires</small></div><div class="stat"><small>Total indicatif · ventes puis annonces et anciennes estimations</small><strong>'+money(missing===allGames.length?null:total)+'</strong><small>'+missing+' sans estimation · '+covered.length+' sur ventes récentes ('+money(covered.length?subtotal:null)+')</small></div><div class="stat"><small>PriceCharting · support seul</small><strong>'+usd(pcObserved?pcTotal:null)+'</strong><small>'+pcObserved+' / '+allGames.length+' références</small></div><div class="stat"><small>Progression du catalogue</small><strong>'+baseCount+' / '+GBA_CATALOGUE.length+'</strong><small>'+Math.round(baseCount/GBA_CATALOGUE.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">PriceCharting (USD) et eBay (EUR) sont deux cotations indépendantes. Les anciens index non datés ne comptent pas dans le total PriceCharting. Les courbes affichent uniquement des observations réelles.</p><div class="controls"><input id="q" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu"><select id="r" aria-label="Région"><option value="">Toutes régions</option>'+[...new Set(allGames.map(g=>g.region))].map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="genre" aria-label="Genre"><option value="">Tous les genres</option>'+[...new Set(allGames.flatMap(genreOptions))].sort((a,b)=>a.localeCompare(b,'fr')).map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="sort" aria-label="Trier"><option value="title">Titre A–Z</option><option value="pc">Cote PriceCharting décroissante</option><option value="value">Valeur eBay / estimée décroissante</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option><option value="year">Année</option></select></div><p class="count" id="count"></p><div class="grid" id="list"></div><details class="panel form-section"><summary>Sauvegarde et partage de mes modifications</summary><p class="muted">Tes ajouts manuels sont enregistrés sur cet appareil. Pour les partager avec ton iPhone, télécharge les fichiers modifiés et remplace-les sur ton hébergement GitHub Pages.</p><div class="actions" style="margin-top:12px"><button id="export-games">Exporter games.js</button><button id="export-prices">Exporter prices.js</button><button id="export-pc">Exporter pricecharting.js</button></div></details>'+gbaBackupUI()+'<div id="editor"></div>';
  gbaBindBackup();
- const filters=()=>{let q=clean(document.querySelector('#q').value),r=document.querySelector('#r').value,ge=document.querySelector('#genre').value,s=document.querySelector('#sort').value;let shown=allGames.filter(g=>clean(g.title+' '+(g.ebayQuery||'')+' '+genreOptions(g).join(' ')).includes(q)&&(!r||g.region===r)&&(!ge||genreOptions(g).includes(ge))).sort((a,b)=>s==='pc'?(pcReference(b)?.avg??-1)-(pcReference(a)?.avg??-1):s==='mc'?(b.metacritic??gbaCriticsFor(b).mc?.v??-1)-(a.metacritic??gbaCriticsFor(a).mc?.v??-1):s==='gr'?(b.grScore??gbaCriticsFor(b).gr?.v??-1)-(a.grScore??gbaCriticsFor(a).gr?.v??-1):['ign','famitsu','chirimen','bangumi','minimap'].includes(s)?(gbaCriticsFor(b)[s]?.v??-1)-(gbaCriticsFor(a)[s]?.v??-1):s==='mine'?(gbaMyRating(b)??-1)-(gbaMyRating(a)??-1):s==='value'?(value(b)??-1)-(value(a)??-1):s==='year'?a.year-b.year:a.title.localeCompare(b.title,'fr'));document.querySelector('#count').textContent=shown.length+' jeu'+(shown.length!==1?'x':'');document.querySelector('#list').innerHTML=shown.length?shown.map(g=>'<a class="game" href="?jeu='+encodeURIComponent(g.id)+'"><div class="game-media">'+imageMarkup(g)+'</div><div class="game-content"><span class="meta">'+esc(g.region)+' · '+esc(g.year)+' · '+esc(genreTypes(g)[0])+'</span><h2>'+esc(g.title)+'</h2><div class="game-price"><div><strong>'+usd(pcReference(g)?.avg)+'</strong><small>PriceCharting · '+esc(pcLabel(pcReference(g)))+'</small></div>'+chart(g,true,'pc')+'</div><div class="game-price secondary-price"><div><strong>'+money(value(g))+'</strong><small>eBay · '+esc(status(g))+'</small></div>'+chart(g,true)+'</div>'+scoreBadges(g)+'</div></a>').join(''):'<p class="no-results">Aucun jeu ne correspond.</p>'};
+ const filters=()=>{let q=clean(document.querySelector('#q').value),r=document.querySelector('#r').value,ge=document.querySelector('#genre').value,s=document.querySelector('#sort').value;let shown=allGames.filter(g=>clean(g.title+' '+(g.ebayQuery||'')+' '+genreOptions(g).join(' ')).includes(q)&&(!r||g.region===r)&&(!ge||genreOptions(g).includes(ge))).sort((a,b)=>s==='pc'?(pcReference(b)?.avg??-1)-(pcReference(a)?.avg??-1):s==='mc'?(b.metacritic??gbaCriticsFor(b).mc?.v??-1)-(a.metacritic??gbaCriticsFor(a).mc?.v??-1):s==='gr'?(b.grScore??gbaCriticsFor(b).gr?.v??-1)-(a.grScore??gbaCriticsFor(a).gr?.v??-1):['ign','famitsu','chirimen','bangumi','minimap'].includes(s)?(gbaCriticsFor(b)[s]?.v??-1)-(gbaCriticsFor(a)[s]?.v??-1):s==='mine'?(gbaMyRating(b)??-1)-(gbaMyRating(a)??-1):s==='value'?(value(b)??-1)-(value(a)??-1):s==='year'?a.year-b.year:a.title.localeCompare(b.title,'fr'));document.querySelector('#count').textContent=shown.length+' jeu'+(shown.length!==1?'x':'');document.querySelector('#list').innerHTML=shown.length?shown.map(g=>'<a class="game" href="?jeu='+encodeURIComponent(g.id)+'"><div class="game-media">'+imageMarkup(g)+'</div><div class="game-content"><span class="meta">'+esc(g.region)+' · '+esc(g.year)+' · '+esc(genreTypes(g)[0])+'</span><h2>'+esc(g.title)+'</h2><div class="game-price"><div><strong>'+usd(pcReference(g)?.avg)+'</strong><small>PriceCharting · '+esc(pcLabel(pcReference(g)))+'</small></div>'+chart(g,true,'pc')+'</div><div class="game-price secondary-price"><div><strong>'+money(value(g))+'</strong><small>'+esc(copyEstimate(g)?'Médiane · '+copyEstimate(g).n+' ventes':status(g))+'</small></div>'+chart(g,true)+'</div>'+scoreBadges(g)+'</div></a>').join(''):'<p class="no-results">Aucun jeu ne correspond.</p>'};
  document.querySelectorAll('.controls input,.controls select').forEach(e=>e.addEventListener('input',filters));filters();
  document.querySelector('#export-games').onclick=exportGames;document.querySelector('#export-prices').onclick=exportPrices;document.querySelector('#export-pc').onclick=exportPC
 }
@@ -373,7 +374,7 @@ function renderDetail(g){
  const p=latest(g),ps=points(g),hist=ps.slice(-12).reverse();
  const c=GBA_BY_ID.get(gbaGameKey(g)),d=c?euCached(c):{},base=c?euBase(c):{},zone=gbaPersonalZone(g);
  const synopsis=g.synopsis||base.synopsis,gameplay=g.desc||base.gameplay;
- app.innerHTML='<a class="back" href="index.html">‹ Retour à la collection</a><section class="detail-head"><div class="panel photo-panel">'+gbaGameplayMarkup(c,g.title,imageMarkup(g))+(g.extraImages||[]).map(x=>'<img loading="lazy" src="'+esc(x)+'" alt="Autre photo de '+esc(g.title)+'">').join('')+'<small>'+(g.image?'Photographie de la collection':'Illustration du catalogue (pas une photo de cet exemplaire)')+(g.note?' · '+esc(g.note):'')+'</small></div><div class="info"><span class="meta">GAME BOY ADVANCE · '+esc(g.region)+'</span><h1>'+esc(g.title)+'</h1><div class="synopsis"><h2>Type de jeu</h2>'+genreBadges(g)+'<h2>Synopsis</h2>'+(synopsis?'<p>'+esc(synopsis)+'</p>':d.synopsis?euExcerpt(d.synopsis,d.synopsisSource):'<p>Synopsis à compléter.</p>')+(gameplay||d.gameplay?'<h2>Gameplay</h2>'+(gameplay?'<p>'+esc(gameplay)+'</p>':euExcerpt(d.gameplay,d.gameplaySource)):'')+'</div><dl class="fields"><div><dt>Année</dt><dd>'+esc(g.year||'—')+'</dd></div><div><dt>Langue</dt><dd>'+esc(g.language||'À vérifier')+'</dd></div><div><dt>État</dt><dd>'+esc(g.condition)+'</dd></div><div><dt>Référence cartouche</dt><dd>'+esc(g.code||'À renseigner')+'</dd></div><div><dt>Prix d’achat</dt><dd>'+money(g.purchase)+'</dd></div></dl><div class="actions"><button class="primary" id="copy">Copier le lien QR</button><button id="edit">Modifier la fiche</button>'+gbaRemoveButton(g)+(c?'<a class="button" href="?titre='+encodeURIComponent(c.id)+(zone?'&zone='+zone:'')+'">Fiche complète du catalogue</a>':'')+(GBA_BY_ID.has(gbaGameKey(g))?gbaWishButton(gbaGameKey(g)):'')+'</div><p class="muted tiny" id="copy-status"></p><div class="actions"><a class="button" href="'+esc(wiki(g))+'" target="_blank" rel="noopener">Wikipédia</a><a class="button" href="'+esc(pricechart(g))+'" target="_blank" rel="noopener">PriceCharting</a></div></div></section>'+ratings(g)+gbaMyRatingPanel(g)+(c?gbaDeepCritiques(c,euCached(c)):'')+(c&&zone?'<section class="panel market"><h2>Cotations du catalogue · '+esc(GBA_ZONE_LABEL[zone])+'</h2>'+gbaTileCotes(c,zone)+'<p class="tiny muted">Les relevés de cette édition restent disponibles dans sa fiche catalogue.</p><a class="button" href="?titre='+encodeURIComponent(c.id)+'&zone='+zone+'">Voir les cotations et historiques</a></section>':'')+pcMarket(g)+'<section class="market panel"><h2>Cote eBay · cartouche seule</h2><div class="market-top"><div><div class="market-value">'+money(value(g))+'</div><p class="'+trendClass(g)+'">'+esc(trendText(g))+'</p><small>'+ (p?esc(source(p)+' · '+fmtDate(p.date)+' · '+p.count+'/10'):'Ancienne estimation, non vérifiée sur eBay')+'</small>'+(p&&age(p)>7?'<p class="notice">Dernier relevé datant de plus de 7 jours.</p>':'')+'</div><div>'+chart(g)+'</div></div><p class="muted">Moyenne arithmétique des 10 premières annonces comparables, classées par pertinence. Prix affichés hors port, en euros, non prix de vente conclus. Si moins de 10 annonces correspondent, le relevé est partiel.</p><p class="notice">'+(remote.status?.[g.id]?.state==='insufficient'?'Dernière recherche automatique : aucun résultat comparable. Le dernier relevé valide est conservé.':p?'Courbe : jusqu’aux 8 dernières semaines, selon les relevés réellement disponibles.':'Aucun historique eBay n’a encore été relevé. La courbe apparaîtra au fil des relevés.')+'</p><div class="actions"><a class="button primary" href="'+esc(ebay(g))+'" target="_blank" rel="noopener">Voir les annonces eBay</a><a class="button" href="'+esc(sold(g))+'" target="_blank" rel="noopener">Ventes terminées</a></div><details><summary>Enregistrer un relevé manuel</summary><p class="muted">Ouvre eBay, élimine les lots, reproductions, boîtes seules, jeux complets et éditions différentes. Saisis les prix hors port des 10 premières annonces restantes. Tu peux en saisir moins si nécessaire.</p><form id="price-form"><label>Date du relevé<input type="date" id="obs-date" max="'+today()+'" value="'+today()+'" required></label><div class="price-inputs">'+Array.from({length:10},(_,i)=>'<label>Annonce '+(i+1)+'<input type="text" inputmode="decimal" placeholder="€" class="obs-price" aria-label="Prix annonce '+(i+1)+'"></label>').join('')+'</div><button class="primary" type="submit">Calculer et enregistrer</button> <button type="button" id="export-price-detail">Exporter prices.js</button><p class="message" id="obs-message"></p></form></details><details><summary>Historique des relevés ('+ps.length+')</summary>'+(hist.length?'<table class="history"><thead><tr><th>Date</th><th>Moyenne</th><th>Échantillon</th><th>Source</th></tr></thead><tbody>'+hist.map(x=>'<tr><td>'+esc(fmtDate(x.date))+'</td><td>'+money(x.avg)+'</td><td>'+x.count+'/10</td><td>'+esc(source(x))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Aucune observation.</p>')+'</details></section><div id="editor"></div>';
+ app.innerHTML='<a class="back" href="index.html">‹ Retour à la collection</a><section class="detail-head"><div class="panel photo-panel">'+gbaGameplayMarkup(c,g.title,imageMarkup(g))+(g.extraImages||[]).map(x=>'<img loading="lazy" src="'+esc(x)+'" alt="Autre photo de '+esc(g.title)+'">').join('')+'<small>'+(g.image?'Photographie de la collection':'Illustration du catalogue (pas une photo de cet exemplaire)')+(g.note?' · '+esc(g.note):'')+'</small></div><div class="info"><span class="meta">GAME BOY ADVANCE · '+esc(g.region)+'</span><h1>'+esc(g.title)+'</h1><div class="synopsis"><h2>Type de jeu</h2>'+genreBadges(g)+'<h2>Synopsis</h2>'+(synopsis?'<p>'+esc(synopsis)+'</p>':d.synopsis?euExcerpt(d.synopsis,d.synopsisSource):'<p>Synopsis à compléter.</p>')+(gameplay||d.gameplay?'<h2>Gameplay</h2>'+(gameplay?'<p>'+esc(gameplay)+'</p>':euExcerpt(d.gameplay,d.gameplaySource)):'')+'</div><dl class="fields"><div><dt>Année</dt><dd>'+esc(g.year||'—')+'</dd></div><div><dt>Langue</dt><dd>'+esc(g.language||'À vérifier')+'</dd></div><div><dt>État</dt><dd>'+esc(g.condition)+'</dd></div><div><dt>Référence cartouche</dt><dd>'+esc(g.code||'À renseigner')+'</dd></div><div><dt>Prix d’achat</dt><dd>'+money(g.purchase)+'</dd></div></dl><div class="actions"><button class="primary" id="copy">Copier le lien QR</button><button id="edit">Modifier la fiche</button>'+gbaRemoveButton(g)+(c?'<a class="button" href="?titre='+encodeURIComponent(c.id)+(zone?'&zone='+zone:'')+'">Fiche complète du catalogue</a>':'')+(GBA_BY_ID.has(gbaGameKey(g))?gbaWishButton(gbaGameKey(g)):'')+'</div><p class="muted tiny" id="copy-status"></p><div class="actions"><a class="button" href="'+esc(wiki(g))+'" target="_blank" rel="noopener">Wikipédia</a><a class="button" href="'+esc(pricechart(g))+'" target="_blank" rel="noopener">PriceCharting</a></div></div></section>'+ratings(g)+gbaMyRatingPanel(g)+(c?gbaDeepCritiques(c,euCached(c)):'')+(c&&zone?'<section class="panel market"><h2>Cotations du catalogue · '+esc(GBA_ZONE_LABEL[zone])+'</h2>'+(copyEstimate(g)?'<p>Estimation de cet exemplaire · <b>'+money(copyEstimate(g).mid)+'</b> · '+copyEstimate(g).n+' ventes</p>':'')+gbaTileCotes(c,zone)+'<p class="tiny muted">Les relevés de cette édition restent disponibles dans sa fiche catalogue.</p><a class="button" href="?titre='+encodeURIComponent(c.id)+'&zone='+zone+'">Voir les cotations et historiques</a></section>':'')+pcMarket(g)+'<section class="market panel"><h2>Cote eBay · cartouche seule</h2><div class="market-top"><div><div class="market-value">'+money(legacyValue(g))+'</div><p class="'+trendClass(g)+'">'+esc(trendText(g))+'</p><small>'+ (p?esc(source(p)+' · '+fmtDate(p.date)+' · '+p.count+'/10'):'Ancienne estimation, non vérifiée sur eBay')+'</small>'+(p&&age(p)>7?'<p class="notice">Dernier relevé datant de plus de 7 jours.</p>':'')+'</div><div>'+chart(g)+'</div></div><p class="muted">Moyenne arithmétique des 10 premières annonces comparables, classées par pertinence. Prix affichés hors port, en euros, non prix de vente conclus. Si moins de 10 annonces correspondent, le relevé est partiel.</p><p class="notice">'+(remote.status?.[g.id]?.state==='insufficient'?'Dernière recherche automatique : aucun résultat comparable. Le dernier relevé valide est conservé.':p?'Courbe : jusqu’aux 8 dernières semaines, selon les relevés réellement disponibles.':'Aucun historique eBay n’a encore été relevé. La courbe apparaîtra au fil des relevés.')+'</p><div class="actions"><a class="button primary" href="'+esc(ebay(g))+'" target="_blank" rel="noopener">Voir les annonces eBay</a><a class="button" href="'+esc(sold(g))+'" target="_blank" rel="noopener">Ventes terminées</a></div><details><summary>Enregistrer un relevé manuel</summary><p class="muted">Ouvre eBay, élimine les lots, reproductions, boîtes seules, jeux complets et éditions différentes. Saisis les prix hors port des 10 premières annonces restantes. Tu peux en saisir moins si nécessaire.</p><form id="price-form"><label>Date du relevé<input type="date" id="obs-date" max="'+today()+'" value="'+today()+'" required></label><div class="price-inputs">'+Array.from({length:10},(_,i)=>'<label>Annonce '+(i+1)+'<input type="text" inputmode="decimal" placeholder="€" class="obs-price" aria-label="Prix annonce '+(i+1)+'"></label>').join('')+'</div><button class="primary" type="submit">Calculer et enregistrer</button> <button type="button" id="export-price-detail">Exporter prices.js</button><p class="message" id="obs-message"></p></form></details><details><summary>Historique des relevés ('+ps.length+')</summary>'+(hist.length?'<table class="history"><thead><tr><th>Date</th><th>Moyenne</th><th>Échantillon</th><th>Source</th></tr></thead><tbody>'+hist.map(x=>'<tr><td>'+esc(fmtDate(x.date))+'</td><td>'+money(x.avg)+'</td><td>'+x.count+'/10</td><td>'+esc(source(x))+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Aucune observation.</p>')+'</details></section><div id="editor"></div>';
  gbaBindWishlist();gbaBindRating(g);gbaBindGameplay(c);gbaBindRemove(()=>{location.href='index.html'});
  document.querySelector('#copy').onclick=async()=>{let link=url(g);let st=document.querySelector('#copy-status');if(location.protocol==='file:'){st.textContent='Ce lien est local. Publie d’abord le site pour créer un QR code accessible sur iPhone.';return}try{await navigator.clipboard.writeText(link);st.textContent='Lien copié.'}catch{st.textContent=link}};
  document.querySelector('#export-pc-detail').onclick=exportPC;
@@ -383,7 +384,7 @@ function renderDetail(g){
 }
 function editor(g,isNew=false){
  let host=document.querySelector('#editor'),original=g||{},photo=original.image||'';
- host.innerHTML='<section class="panel form-section"><h2>'+(g&&!isNew?'Modifier la fiche':'Ajouter un jeu')+'</h2><form id="game-form" class="form-grid"><label class="full">Titre<input name="title" value="'+esc(original.title)+'" required></label><label>Année<input name="year" type="number" min="1980" max="2100" value="'+esc(original.year)+'" required></label><label>Genre général<input name="genre" value="'+esc(original.genre)+'" required></label><label class="full">Type de jeu (genre principal puis types secondaires, séparés par des virgules)<input name="types" value="'+esc(g?genreTypes(original).join(', '):'')+'" placeholder="Ex. RPG tactique, Stratégie au tour par tour"></label><label>Région<select name="region">'+['Europe','France','Japon','USA','À vérifier'].map(r=>'<option'+(r===original.region?' selected':'')+'>'+r+'</option>').join('')+'</select></label><label>Langue<input name="language" value="'+esc(original.language)+'"></label><label>État<input name="condition" value="'+esc(original.condition||'Cartouche seule')+'"></label><label>Référence cartouche<input name="code" value="'+esc(original.code)+'"></label><label>Prix d’achat (€)<input name="purchase" type="number" step=".01" min="0" value="'+esc(original.purchase)+'"></label><label>Estimation initiale (€)<input name="value" type="number" step=".01" min="0" value="'+esc(original.value)+'"></label><label class="full">Synopsis<textarea rows="4" name="synopsis">'+esc(original.synopsis) +'</textarea></label><label class="full">Photo de la cartouche<input id="photo" type="file" accept="image/*"><small>Une photo JPEG, PNG ou WebP est intégrée à la fiche et à sa miniature.</small></label><div id="photo-preview" class="full"></div><label>Metacritic /100<input type="number" name="metacritic" min="0" max="100" value="'+esc(original.metacritic)+'"></label><label>GameRankings %<input type="number" name="grScore" step="0.01" min="0" max="100" value="'+esc(original.grScore)+'"></label><label class="full">Lien PriceCharting (URL exacte du jeu)<input type="url" name="pcUrl" value="'+esc(original.pcUrl)+'"></label><label class="full">Nom exact dans PriceCharting (optionnel, pour l’API)<input name="pcTitle" value="'+esc(original.pcTitle)+'"></label><label class="full">Mots-clés eBay (titre précis)<input name="ebayQuery" value="'+esc(original.ebayQuery||original.title)+'"></label><div class="actions full"><button type="submit" class="primary">Enregistrer la fiche</button><button type="button" id="cancel-edit">Annuler</button></div><p class="message full" id="edit-message"></p></form></section>';
+ host.innerHTML='<section class="panel form-section"><h2>'+(g&&!isNew?'Modifier la fiche':'Ajouter un jeu')+'</h2><form id="game-form" class="form-grid"><label class="full">Titre<input name="title" value="'+esc(original.title)+'" required></label><label>Année<input name="year" type="number" min="1980" max="2100" value="'+esc(original.year)+'" required></label><label>Genre général<input name="genre" value="'+esc(original.genre)+'" required></label><label class="full">Type de jeu (genre principal puis types secondaires, séparés par des virgules)<input name="types" value="'+esc(g?genreTypes(original).join(', '):'')+'" placeholder="Ex. RPG tactique, Stratégie au tour par tour"></label><label>Région<select name="region">'+['Europe','France','Japon','USA','À vérifier'].map(r=>'<option'+(r===original.region?' selected':'')+'>'+r+'</option>').join('')+'</select></label><label>Langue<input name="language" value="'+esc(original.language)+'"></label><label>État<input name="condition" list="copy-states" value="'+esc(original.condition||'Cartouche seule')+'"><datalist id="copy-states"><option value="Cartouche seule"><option value="Disquette seule"><option value="Cartouche seule, sans étiquette"><option value="Complet avec boîte et notice"><option value="Neuf sous blister"></datalist></label><label>Référence cartouche<input name="code" value="'+esc(original.code)+'"></label><label>Prix d’achat (€)<input name="purchase" type="number" step=".01" min="0" value="'+esc(original.purchase)+'"></label><label>Estimation initiale (€)<input name="value" type="number" step=".01" min="0" value="'+esc(original.value)+'"></label><label class="full">Synopsis<textarea rows="4" name="synopsis">'+esc(original.synopsis) +'</textarea></label><label class="full">Photo de la cartouche<input id="photo" type="file" accept="image/*"><small>Une photo JPEG, PNG ou WebP est intégrée à la fiche et à sa miniature.</small></label><div id="photo-preview" class="full"></div><label>Metacritic /100<input type="number" name="metacritic" min="0" max="100" value="'+esc(original.metacritic)+'"></label><label>GameRankings %<input type="number" name="grScore" step="0.01" min="0" max="100" value="'+esc(original.grScore)+'"></label><label class="full">Lien PriceCharting (URL exacte du jeu)<input type="url" name="pcUrl" value="'+esc(original.pcUrl)+'"></label><label class="full">Nom exact dans PriceCharting (optionnel, pour l’API)<input name="pcTitle" value="'+esc(original.pcTitle)+'"></label><label class="full">Mots-clés eBay (titre précis)<input name="ebayQuery" value="'+esc(original.ebayQuery||original.title)+'"></label><div class="actions full"><button type="submit" class="primary">Enregistrer la fiche</button><button type="button" id="cancel-edit">Annuler</button></div><p class="message full" id="edit-message"></p></form></section>';
  document.querySelector('#cancel-edit').onclick=()=>host.replaceChildren();
  const preview=()=>document.querySelector('#photo-preview').innerHTML=photo?'<img style="max-width:240px;border-radius:8px" src="'+esc(photo)+'" alt="Aperçu de la photo">':'';
  preview();host.scrollIntoView({behavior:'smooth'});
@@ -4274,7 +4275,7 @@ function renderGBACatalogue(initialZone='',wishlistOnly=false){
   document.querySelector('#eu-next').disabled=document.querySelector('#eu-next2').disabled=page>=num-1;
   document.querySelector('#eu-grid').innerHTML=results.slice(page*per,(page+1)*per).map(c=>{
    const name=initialZone?(c.localTitles[initialZone]||c.title):c.title,owned=euOwnedList(c);
-   return '<div class="gba-wish-card"><a class="game" href="?titre='+encodeURIComponent(c.id)+(initialZone?'&zone='+initialZone:'')+'"><div class="game-media">'+euThumb(c,euCached(c))+'</div><div class="game-content"><span class="meta">'+platforms[platform(c)]+' · '+esc(gbaYearLabel(c,initialZone))+'</span><h2>'+esc(name)+'</h2>'+(name!==c.title?'<p class="muted tiny">'+esc(c.title)+'</p>':'')+'<div class="score-chips">'+gbaZoneChips(c)+'</div><p class="muted tiny">'+esc(euGenre(c)||'Genre à compléter')+'</p>'+gbaCardRatings(c)+(c.system?gbaPriceShortcuts(c,initialZone):gbaTileCotes(c,initialZone))+'<div class="score-chips" style="margin-top:auto">'+(owned.length?'<span class="score-chip up gba-owned-label">✓ '+esc([...new Set(owned.map(gbaRegionLabel))].join(' · '))+'</span>':'<span class="score-chip">À collectionner</span>')+'</div></div></a>'+gbaWishButton(c.id,wishlistOnly)+gbaPriceShortcuts(c,initialZone)+'</div>';
+   return '<div class="gba-wish-card"><a class="game" href="?titre='+encodeURIComponent(c.id)+(initialZone?'&zone='+initialZone:'')+'"><div class="game-media">'+euThumb(c,euCached(c))+'</div><div class="game-content"><span class="meta">'+platforms[platform(c)]+' · '+esc(gbaYearLabel(c,initialZone))+'</span><h2>'+esc(name)+'</h2>'+(name!==c.title?'<p class="muted tiny">'+esc(c.title)+'</p>':'')+'<div class="score-chips">'+gbaZoneChips(c)+'</div><p class="muted tiny">'+esc(euGenre(c)||'Genre à compléter')+'</p>'+gbaCardRatings(c)+gbaTileCotes(c,initialZone)+'<div class="score-chips" style="margin-top:auto">'+(owned.length?'<span class="score-chip up gba-owned-label">✓ '+esc([...new Set(owned.map(gbaRegionLabel))].join(' · '))+'</span>':'<span class="score-chip">À collectionner</span>')+'</div></div></a>'+gbaWishButton(c.id,wishlistOnly)+gbaPriceShortcuts(c,initialZone)+'</div>';
   }).join('')||(wishlistOnly&&!gbaUser.wishlist.length?'<div class="panel gba-wish-empty"><h2>Ta liste est vide</h2><p class="muted">Sélectionne les jeux que tu aimerais acheter dans le catalogue.</p><a class="button primary" href="?catalogue=world">Explorer le catalogue</a></div>':'<p class="no-results">Aucun jeu ne correspond.</p>');
   gbaBindWishlist(wishlistOnly?draw:null);
   document.querySelectorAll('[data-quick-price]').forEach(form=>{form.onsubmit=e=>{
@@ -4329,6 +4330,179 @@ const gbaGameKey=g=>GBA_BY_ID.has(g.id)?g.id:euMatches(g)||'personal:'+g.id;
 const gbaValidKey=k=>GBA_BY_ID.has(k)||/^personal:\d+$/.test(k);
 const gbaDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d&&d<=today();
 const gbaPositive=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
+// Public guide snapshots, separate from private sales and asking prices.
+const guideSamples={
+ "gb-cca4bd27076cc4:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/kirby%27s-dream-land",
+  27.75,
+  117.48,
+  823.79
+ ],
+ "gb-c2028759cf0dd2:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/tetris",
+  9.29,
+  63.82,
+  1464.91
+ ],
+ "gbc-31e6f0f92e01cf:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-color/zelda-oracle-of-ages",
+  65,
+  252.5,
+  821.84
+ ],
+ "nes-3e8f1e3034f8dc:EU": [
+  "https://www.pricecharting.com/game/pal-nes/castlevania",
+  17.35,
+  62.79,
+  97.64
+ ],
+ "nes-95034aa4d03021:EU": [
+  "https://www.pricecharting.com/game/pal-nes/metroid",
+  47.29,
+  272.67,
+  437.26
+ ],
+ "eu-554:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-emerald",
+  134.12,
+  326.16,
+  927.13
+ ],
+ "eu-560:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-sapphire",
+  46.49,
+  204.12,
+  413.77
+ ],
+ "gbc-3fca14555316d1:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-color/wario-land-3",
+  29.05,
+  149,
+  274.99
+ ],
+ "snes-be2f7992cdbf44:EU": [
+  "https://www.pricecharting.com/game/pal-super-nintendo/super-metroid",
+  99.99,
+  300,
+  3512.5
+ ],
+ "eu-556:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-leafgreen",
+  99.99,
+  405,
+  1103.37
+ ],
+ "eu-555:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-firered",
+  108.5,
+  332.5,
+  1061
+ ],
+ "gb-bbc80c2ce9f53b:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/super-mario-land",
+  16,
+  61.19,
+  584.38
+ ],
+ "fds-8d2d88e74bba69:JP": [
+  "https://www.pricecharting.com/game/famicom-disk-system/super-mario-bros",
+  12.35,
+  40.47,
+  547
+ ],
+ "nes-9ed622f39df35f:JP": [
+  "https://www.pricecharting.com/game/famicom/battle-city",
+  26.68,
+  218.57,
+  699
+ ]
+};
+const saleKinds={loose:'Support seul en bon état',damaged:'Support seul abîmé ou sans étiquette',boxed:'Complet avec boîte et notice',sealed:'Neuf sous blister'};
+function validSales(rows){
+ const unique=new Map();
+ for(const r of Array.isArray(rows)?rows:[]){
+  if(!gbaDate(r?.date)||!Object.hasOwn(saleKinds,r.kind)||!Array.isArray(r.cents)||!r.cents.length||r.cents.length>30||!r.cents.every(n=>Number.isSafeInteger(n)&&n>0&&n<=100000000))continue;
+  unique.set(r.date+r.kind,{date:r.date,kind:r.kind,cents:r.cents});
+ }
+ return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+function salesEstimate(rows,kind){
+ const batches=rows.filter(r=>r.kind===kind&&age(r)<=90);
+ const values=batches.flatMap(r=>r.cents).sort((a,b)=>a-b);
+ const n=values.length;
+ if(!n)return null;
+ function q(f){
+  const pos=(n-1)*f,i=Math.floor(pos);
+  return Math.round(values[i]+(values[Math.ceil(pos)]-values[i])*(pos-i))/100;
+ }
+ const low=q(.25),high=q(.75),mid=q(.5),last=batches.at(-1);
+ const spread=(high-low)/mid;
+ const usable=n>=3&&spread<=.6&&age(last)<=45;
+ return {mid,low,high,n,date:last.date,usable,reason:n<3?'Trop peu de ventes':spread>.6?'Prix très dispersés':age(last)>45?'Dernière vente ancienne':n<8?'Échantillon limité':'Ventes comparables'};
+}
+function gameSales(c,z){return gbaUser.market[c.id+':'+z]?.sales||[]}
+function copyEstimate(g){
+ const c=GBA_BY_ID.get(euMatches(g)),z=gbaPersonalZone(g);
+ if(!c||!z)return null;
+ const state=clean(g.condition).trim();
+ const kind=/^(cartouche|disquette) seule(, en bon etat)?$/.test(state)?'loose':/^(cartouche|disquette) seule, sans etiquette$/.test(state)?'damaged':/^(complet|complet avec boite et notice)$/.test(state)?'boxed':state==='neuf sous blister'?'sealed':null;
+ const s=kind&&salesEstimate(gameSales(c,z),kind);
+ return s?.usable?s:null;
+}
+function salesMarkup(c,z){
+ const rows=gameSales(c,z),guide=guideSamples[c.id+':'+z];
+ const html=Object.entries(saleKinds).map(([kind,label])=>{
+  const s=salesEstimate(rows,kind);
+  if(!s)return '';
+  return '<div class="sale-price"><small>'+label+'</small><strong>'+money(s.mid)+'</strong><span>'+(s.n>=4?'50 % centraux entre '+money(s.low)+' et '+money(s.high)+' · ':'')+s.n+' vente'+(s.n>1?'s':'')+' · '+fmtDate(s.date)+'</span><small>'+s.reason+(s.usable?'':' · hors total')+'</small></div>';
+ }).join('');
+ const ref=guide?'<p class="tiny"><a target="_blank" rel="noopener" href="'+esc(guide[0])+'">Guide PriceCharting ↗</a> · '+(z==='EU'?'PAL, toutes langues':'Japon')+' · consulté le 30/12/2026<br>Seul '+usd(guide[1])+' · Complet '+usd(guide[2])+' · Neuf '+usd(guide[3])+'</p>':'';
+ const history=rows.slice().reverse().map(r=>'<p><b>'+fmtDate(r.date)+'</b> · '+saleKinds[r.kind]+' · '+r.cents.map(x=>money(x/100)).join(' / ')+(age(r)>90?' · archivé':'')+' <button type="button" data-edit-sale="'+r.kind+':'+r.date+'">Modifier</button> <button type="button" data-drop-sale="'+r.kind+':'+r.date+'">Supprimer</button></p>').join('');
+ return '<section class="sale-box" data-sales="'+z+'"><h4>Ventes conclues · médiane sur 90 jours</h4>'+(html||'<p class="muted">Aucune vente récente renseignée pour cette région.</p>')+ref+
+ '<details><summary>Ajouter des ventes'+(rows.length?' ou consulter l’historique':'')+'</summary><form class="sale-form"><label>État<select name="kind">'+Object.entries(saleKinds).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label>Date de vente<input type="date" name="day" required value="'+today()+'" max="'+today()+'"></label><label>Prix vendus en euros, hors port<textarea name="amounts" required rows="2" placeholder="18,50 ; 20 ; 21"></textarea></label><small>Une valeur par vente, 30 maximum par jour et par état. Même édition et langue, fonctionnement vérifié. Écarte lots, reproductions et offres dont le prix final est inconnu.</small><button class="primary">'+(window.GBA_GUEST?'Simuler les ventes':'Enregistrer les ventes')+'</button><span role="status"></span></form>'+history+'</details></section>';
+}
+function bindSales(c,z){
+ const box=document.querySelector('[data-sales="'+z+'"]'),form=box.querySelector('form'),fields=form.elements;
+ const msg=t=>form.querySelector('[role=status]').textContent=t;
+ const key=c.id+':'+z,entry=gbaUser.market[key]||{},rows=entry.sales||[];
+ function persist(sales){
+  const market={...gbaUser.market,[key]:{...gbaUser.market[key],sales:validSales(sales)}};
+  if(window.GBA_GUEST)gbaUser={...gbaUser,market};
+  else if(!gbaSave({...gbaUser,market}))return msg('Enregistrement impossible sur cet appareil.');
+  box.outerHTML=salesMarkup(c,z);
+  bindSales(c,z);
+  const updated=document.querySelector('[data-sales="'+z+'"]');
+  updated.querySelector('details').open=true;
+  updated.querySelector('[role=status]').textContent=window.GBA_GUEST?'Simulation temporaire. Connecte-toi pour la conserver.':'Historique mis à jour.';
+ }
+ const find=key=>rows.find(r=>r.kind+':'+r.date===key);
+ for(const btn of box.querySelectorAll('[data-edit-sale]'))btn.onclick=()=>{
+  const r=find(btn.dataset.editSale);
+  fields.kind.value=r.kind;fields.day.value=r.date;fields.amounts.value=r.cents.map(v=>(v/100).toFixed(2).replace('.',',')).join(' ; ');
+  fields.amounts.focus();msg('Même date et même état pour remplacer ce relevé. Sinon, un autre relevé sera créé.');
+ };
+ for(const btn of box.querySelectorAll('[data-drop-sale]'))btn.onclick=()=>{
+  const r=find(btn.dataset.dropSale);
+  if(confirm('Supprimer ces ventes du '+fmtDate(r.date)+' pour cet état ?'))persist(rows.filter(x=>x!==r));
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const kind=fields.kind.value,date=fields.day.value;
+  const cents=fields.amounts.value.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>Math.round(gbaParsePrice(x)*100));
+  const next={date,kind,cents};
+  if(!validSales([next]).length)return msg('Vérifie la date et saisis de 1 à 30 prix positifs avec deux décimales maximum.');
+  const old=find(kind+':'+date);
+  if(old&&!confirm('Remplacer les '+old.cents.length+' prix déjà enregistrés pour cette date et cet état ?'))return;
+  persist([...rows,next]);
+ };
+}
+function matchedPrice(g,kind){
+ const c=GBA_BY_ID.get(euMatches(g)),z=gbaPersonalZone(g);
+ if(!c||!z||!/^(cartouche|disquette) seule(, en bon etat)?$/.test(clean(g.condition).trim()))return null;
+ const p=gbaMarketHistory(c,z,kind).at(-1);
+ return p&&age(p)<=90?p:null;
+}
+
 function gbaSanitize(data){
  const out={ratings:{},market:{},wishlist:[...new Set((Array.isArray(data?.wishlist)?data.wishlist:[]).filter(id=>GBA_BY_ID.has(id)))]};
  for(const [k,v] of Object.entries(data?.ratings||{}))if(gbaValidKey(k)&&gbaValidScore(v,10)&&Number.isInteger(v*2))out.ratings[k]=v;
@@ -4337,7 +4511,10 @@ function gbaSanitize(data){
   const entry={};for(const kind of ['pc','ebay']){
    const list=Array.isArray(v?.[kind])?v[kind]:[];
    entry[kind]=Object.values(Object.fromEntries(list.filter(p=>gbaDate(p?.date)&&gbaPositive(p.avg)&&(kind==='pc'||Number.isInteger(p.count)&&p.count>=1&&p.count<=10)).map(p=>[p.date,{date:p.date,avg:p.avg,...(kind==='ebay'?{count:p.count}:{})}]))).sort((a,b)=>a.date.localeCompare(b.date)).slice(-52);
-  }out.market[k]=entry;
+  }
+  const sales=validSales(v?.sales);
+  if(sales.length)entry.sales=sales;
+  out.market[k]=entry;
  }
  return out;
 }
@@ -4447,7 +4624,7 @@ function gbaMarketLinks(c,z){
  if(c.system){
   const name=c.localTitles[z]||c.title, region={JP:'JP ',NA:'',EU:'PAL '}[z];
   const pc=encodeURIComponent(name+' '+(tvMarket(c,z)?(z==='EU'?'PAL ':'')+tvMarket(c,z):region+(c.system==='gb'?'GameBoy':'GameBoy Color')));
-  const eb='https://www.ebay.fr/sch/i.html?_sacat=139973&_nkw='+encodeURIComponent(name+' "'+(tvMarket(c,z)||platforms[c.system])+'" '+({JP:'Japan',NA:'USA',EU:'PAL'})[z]+' -Advance'+(c.system==='gb'?' -Color':''));
+  const eb='https://www.ebay.fr/sch/i.html?_sacat=139973&_nkw='+encodeURIComponent(name+' "'+(tvMarket(c,z)||platforms[c.system])+'" '+({JP:'Japan',NA:'USA',EU:'PAL'})[z]+(c.system==='gb'?' -Advance -Color':c.system==='gbc'?' -Advance':''));
   return {pc:'https://www.pricecharting.com/search-products?q='+pc+'&type=prices',eb,sold:eb+'&LH_Sold=1&LH_Complete=1'};
  }
  const g=euOwnedList(c).find(g=>gbaPersonalZone(g)===z),name=c.localTitles[z]||c.title;
@@ -4456,10 +4633,14 @@ function gbaMarketLinks(c,z){
 }
 function gbaPriceShortcuts(c,z){
  z=z||gbaZones(c)[0];const links=gbaMarketLinks(c,z);
- return '<div class="gba-price-links"><a class="button" target="_blank" rel="noopener" href="'+esc(links.pc)+'" title="PriceCharting '+GBA_ZONE_LABEL[z]+'">PriceCharting</a><a class="button" target="_blank" rel="noopener" href="'+esc(links.sold)+'" title="Ventes eBay '+GBA_ZONE_LABEL[z]+'">eBay</a></div><details class="gba-quick-price"><summary>Relever une cote '+GBA_ZONE_SHORT[z]+'</summary><form data-quick-price="'+esc(c.id)+'" data-zone="'+z+'"><label>PriceCharting (USD)<input type="text" inputmode="decimal" placeholder="Ex. 25,50"></label><label>eBay (EUR) · 1 à 10 annonces<textarea rows="2" placeholder="10 ; 12 ; 15"></textarea></label><small>Cartouche seule, même région, hors port · relevé du jour.</small><button type="submit" class="primary">Enregistrer</button><p class="message" aria-live="polite"></p></form></details>';
+ return '<div class="gba-price-links"><a class="button" target="_blank" rel="noopener" href="'+esc(links.pc)+'" title="PriceCharting '+GBA_ZONE_LABEL[z]+'">PriceCharting</a><a class="button" target="_blank" rel="noopener" href="'+esc(links.sold)+'" title="Ventes eBay '+GBA_ZONE_LABEL[z]+'">eBay</a></div><details class="gba-quick-price"><summary>Relever une cote '+GBA_ZONE_SHORT[z]+'</summary><form data-quick-price="'+esc(c.id)+'" data-zone="'+z+'"><label>PriceCharting (USD)<input type="text" inputmode="decimal" placeholder="Ex. 25,50"></label><label>eBay (EUR) · 1 à 10 annonces<textarea rows="2" placeholder="10 ; 12 ; 15"></textarea></label><small>Support seul, même région, hors port · relevé du jour.</small><button type="submit" class="primary">Enregistrer</button><p class="message" aria-live="polite"></p></form></details>';
 }
 function gbaMarketHistory(c,z,kind){
  const src=gbaUser.market[c.id+':'+z]?.[kind]||[],byDate={};
+ if(kind==='pc'&&!c.system)for(const g of games){
+  if(EU_OWNED[g.id]!==c.id||gbaPersonalZone(g)!==z)continue;
+  for(const p of pcRemote.series?.[g.id]||[])if(gbaDate(p.date)&&gbaPositive(p.avg))byDate[p.date]={...p,label:'Index public PriceCharting'};
+ }
  if(kind==='ebay')for(const p of remote.catalogueSeries?.[c.id+':'+z]||[])if(gbaDate(p.date)&&gbaPositive(p.avg)&&Number.isInteger(p.count)&&p.count>=1&&p.count<=10)byDate[p.date]={...p,label:'API eBay · annonces comparables'};
 
  for(const g of euOwnedList(c).filter(g=>gbaPersonalZone(g)===z)){
@@ -4480,15 +4661,18 @@ function gbaMarketTrend(c,z,kind){
  return '<small class="'+(diff>0?'up':diff<0?'down':'muted')+'">'+sign+diff.toFixed(1).replace('.',',')+' % depuis le '+esc(fmtDate(prev.date))+'</small>';
 }
 function gbaTileCotes(c,initialZone){
- const z=initialZone||gbaZones(c)[0],pc=gbaMarketRecord(c,z,'pc'),eb=gbaMarketRecord(c,z,'ebay');
- return '<div class="tiny muted">Cotes '+GBA_ZONE_SHORT[z]+' · PC '+usd(pc?.avg)+' · eBay '+money(eb?.avg)+(pc&&!pc.date?' (PC non datée)':'')+'</div>';
+ const z=initialZone||gbaZones(c).find(z=>gameSales(c,z).length||gbaMarketRecord(c,z,'pc')||gbaMarketRecord(c,z,'ebay')||guideSamples[c.id+':'+z])||gbaZones(c)[0];
+ const pc=gbaMarketRecord(c,z,'pc'),eb=gbaMarketRecord(c,z,'ebay'),guide=guideSamples[c.id+':'+z];
+ const s=salesEstimate(gameSales(c,z),'loose');
+ const labels=[s?'Médiane '+money(s.mid)+' · '+s.n+' vente'+(s.n===1?'':'s')+''+(s.usable?'':' · fragile'):'',pc?'PC '+usd(pc.avg)+(pc.date?' · '+fmtDate(pc.date):' · non daté'):guide?'Guide '+usd(guide[1]):'',eb?'Annonces '+money(eb.avg):''].filter(Boolean);
+ return '<div class="tiny muted">'+(labels.length?GBA_ZONE_SHORT[z]+' · '+labels.join(' · '):'Cote à renseigner')+'</div>';
 }
 function gbaMarketPanel(c){
- return '<section class="market panel"><h2>Cotations par région · '+(c.system==='fds'?'disquette seule':'cartouche seule')+'</h2><p class="muted">PriceCharting en USD ; eBay en EUR, moyenne des annonces comparables, hors port (pas les ventes conclues). Les montants non relevés restent vides.</p>'+gbaZones(c).map(z=>{
+ return '<section class="market panel"><h2>Cotations par région · '+(c.system==='fds'?'disquette seule':'cartouche seule')+'</h2><p class="muted">Ventes en euros hors port, séparées des annonces et du guide en dollars. Le total privilégie la médiane si au moins trois ventes correspondent à l’état de l’exemplaire, avec une vente dans les 45 derniers jours et un écart interquartile limité à 60 % de la médiane. Sinon, il conserve les anciennes références disponibles.</p><p class="tiny muted">'+(window.GBA_GUEST?'Mode visiteur · simulation temporaire, sans enregistrement sur ton compte.':'Relevés privés liés à ton compte.')+'</p>'+gbaZones(c).map(z=>{
   const links=gbaMarketLinks(c,z),pc=gbaMarketRecord(c,z,'pc'),eb=gbaMarketRecord(c,z,'ebay');
   const summary=(p,k)=>'<strong>'+ (k==='pc'?usd(p?.avg):money(p?.avg))+'</strong><p class="tiny muted">'+(p?esc(p.label+' · '+(p.date?fmtDate(p.date):'date inconnue')+(k==='ebay'?' · '+p.count+'/10 annonces':'')):'Aucun relevé')+'</p>'+gbaMarketTrend(c,z,k);
-  return '<div class="gba-market-region" style="border-top:1px solid var(--border);padding:16px 0"><h3>'+GBA_ZONE_LABEL[z]+'</h3><div class="ratings-grid" style="margin-top:10px"><div><small>PriceCharting</small>'+summary(pc,'pc')+'<a class="button" href="'+esc(links.pc)+'" target="_blank" rel="noopener">Chercher la cote</a></div><div><small>eBay · annonces</small>'+summary(eb,'ebay')+'<div class="actions"><a class="button" href="'+esc(links.eb)+'" target="_blank" rel="noopener">Annonces</a><a class="button" href="'+esc(links.sold)+'" target="_blank" rel="noopener">Ventes</a></div></div></div><details id="gba-market-details-'+z+'"><summary>Enregistrer un relevé '+GBA_ZONE_SHORT[z]+'</summary><form id="gba-market-form-'+z+'"><label>Date du relevé<input id="gba-date-'+z+'" type="date" max="'+today()+'" value="'+today()+'" required></label><label>PriceCharting · cartouche seule (USD)<input id="gba-pc-'+z+'" type="text" inputmode="decimal" placeholder="Ex. 25,50 (facultatif)"></label><label>eBay · 1 à 10 prix comparables en EUR, séparés par des points-virgules ou retours à la ligne<textarea id="gba-eb-'+z+'" rows="3" placeholder="10,50 ; 12 ; 14,90 (facultatif)"></textarea></label><p class="tiny muted">Vérifie l’édition, écarte reproductions, lots, boîtes et jeux complets. La recherche est un point de départ.</p><button class="primary" type="submit">Calculer et enregistrer</button><p class="message" id="gba-market-msg-'+z+'" aria-live="polite"></p></form></details></div>';
- }).join('')+'<p class="tiny muted">Les cotes manuelles sont sauvegardées sur cet appareil, sans publication. L’API eBay facultative nécessite une autorisation du service et des identifiants configurés sur GitHub. Les relevés d’un exemplaire déjà possédé sont identifiés séparément.</p></section>';
+  return '<div class="gba-market-region" style="border-top:1px solid var(--border);padding:16px 0"><h3>'+GBA_ZONE_LABEL[z]+'</h3>'+salesMarkup(c,z)+'<div class="ratings-grid" style="margin-top:10px"><div><small>PriceCharting</small>'+summary(pc,'pc')+'<a class="button" href="'+esc(links.pc)+'" target="_blank" rel="noopener">Chercher la cote</a></div><div><small>eBay · annonces</small>'+summary(eb,'ebay')+'<div class="actions"><a class="button" href="'+esc(links.eb)+'" target="_blank" rel="noopener">Annonces</a><a class="button" href="'+esc(links.sold)+'" target="_blank" rel="noopener">Ventes</a></div></div></div><details id="gba-market-details-'+z+'"><summary>Enregistrer un relevé '+GBA_ZONE_SHORT[z]+'</summary><form id="gba-market-form-'+z+'"><label>Date du relevé<input id="gba-date-'+z+'" type="date" max="'+today()+'" value="'+today()+'" required></label><label>PriceCharting · '+(c.system==='fds'?'disquette':'cartouche')+' seule (USD)<input id="gba-pc-'+z+'" type="text" inputmode="decimal" placeholder="Ex. 25,50 (facultatif)"></label><label>eBay · 1 à 10 annonces comparables en EUR, séparés par des points-virgules ou retours à la ligne<textarea id="gba-eb-'+z+'" rows="3" placeholder="10,50 ; 12 ; 14,90 (facultatif)"></textarea></label><p class="tiny muted">Vérifie l’édition, écarte reproductions, lots, boîtes et jeux complets. La recherche est un point de départ.</p><button class="primary" type="submit">Calculer et enregistrer</button><p class="message" id="gba-market-msg-'+z+'" aria-live="polite"></p></form></details></div>';
+ }).join('')+'<p class="tiny muted">Les relevés d’annonces restent distincts des ventes. Les prix de guide sont indicatifs et peuvent varier selon la langue.</p></section>';
 }
 const gbaParsePrice=s=>/^\d+(?:[.,]\d{1,2})?$/.test(s.trim())?Number(s.trim().replace(',','.')):NaN;
 function gbaRecordPrice(c,z,date,pcText,ebText){
@@ -4502,6 +4686,7 @@ function gbaRecordPrice(c,z,date,pcText,ebText){
  return gbaSave(gbaSanitize({...gbaUser,market:{...gbaUser.market,[k]:entry}}))?'':'Stockage local indisponible.';
 }
 function gbaBindMarket(c,initialZone){
+ for(const z of gbaZones(c))bindSales(c,z);
  for(const z of gbaZones(c))document.querySelector('#gba-market-form-'+z).onsubmit=e=>{e.preventDefault();const get=k=>document.querySelector('#gba-'+k+'-'+z).value,err=gbaRecordPrice(c,z,get('date'),get('pc'),get('eb'));
  if(err){document.querySelector('#gba-market-msg-'+z).textContent=err;return}
  (c.system?classicDetail:renderEUDetail)(c,initialZone);document.querySelector('#gba-market-details-'+z).open=true;document.querySelector('#gba-market-msg-'+z).textContent='Relevé enregistré.'};

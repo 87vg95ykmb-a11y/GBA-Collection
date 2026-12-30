@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('app.js','utf8');
+const env=vm.createContext({today:()=> '2026-12-30'});
+const line=name=>src.split('\n').find(x=>x.startsWith('const '+name+'='));
+vm.runInContext([line('age'),line('gbaDate'),src.slice(src.indexOf('const guideSamples='),src.indexOf('function gameSales('))].join('\n'),env);
+const row=(cents,date='2026-12-30',kind='loose')=>({date,kind,cents});
+const estimate=(...rows)=>env.salesEstimate(env.validSales(rows),'loose');
+const regular=row([8000,9000,9500,10000,90000]);
+const x=estimate(regular,row([40000],'2026-12-30','boxed'),row([100],'2026-01-02'));
+assert.equal(x.mid,95);assert.equal(x.low,90);assert.equal(x.high,100);assert(x.usable);
+assert.equal(estimate(row([110,120])).mid,1.15);
+assert(!estimate(row([110,120])).usable);
+assert(!estimate(row([100,1000,20000])).usable);
+assert(!estimate(row([100,100,100],'2026-11-01')).usable);
+assert.equal(estimate(regular,regular).n,5);
+for(const invalid of [row([-5]),row([0]),row([10.1]),row([10],'2026-11-31'),row([10],'2027-01-01'),row(Array(31).fill(10)),row([Infinity])])assert.equal(estimate(invalid),null);
+console.log('Estimates OK');
