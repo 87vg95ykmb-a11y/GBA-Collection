@@ -6,6 +6,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 root=Path(sys.argv[1] if len(sys.argv)>1 else '_site')
+# Share only public catalogue data and localisation. Keep the account and sync scripts at the root.
+from shutil import copyfile
+for asset in ['tv-games.js', 'tv-art.js', 'tv-info.js', 'fr-nes.js', 'fr-snes.js', 'fr-fds.js', 'notices-nes.js', 'notices-snes.js', 'notices-fds.js', 'revisions-fr.js', 'fr.js']:
+    copyfile(Path(__file__).resolve().parents[1]/'tv'/asset,root/asset)
 icons=root/'pwa-icons';icons.mkdir(parents=True,exist_ok=True)
 # Original pixel-art handheld, laid out on a violet background within the maskable safe area.
 # PNG generation uses only the standard library, so the Pages action needs no new packages.
@@ -36,7 +40,7 @@ def icon(n,path):
     raw=b''.join(b'\0'+p[y*n*3:(y+1)*n*3] for y in range(n))
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 for n in (180,192,512):icon(n,icons/f'icon-{n}.png')
-manifest={"id":"./","name":"Nintendo Retro Museum","short_name":"Retro Museum","description":"Catalogue mondial et collection personnelle GB, GBC et GBA","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"},{"name":"Traduction","url":"./translation.html"}]}
+manifest={"id":"./","name":"Nintendo Retro Museum","short_name":"Retro Museum","description":"Catalogue mondial et collection personnelle GB, GBC, GBA, NES, Super Nintendo et Famicom Disk System","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"},{"name":"Traduction","url":"./translation.html"}]}
 (root/'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 class Assets(HTMLParser):
     def __init__(self):super().__init__();self.urls=[]

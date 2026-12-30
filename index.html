@@ -19,11 +19,22 @@
 <script type="application/gba-resource" src="catalogue-updates.js"></script>
 <script type="application/gba-resource" src="technical.js"></script>
 <script type="application/gba-resource" src="classic-media.js?v=2"></script>
-<script type="application/gba-resource" src="app.js?v=5"></script>
+<script type="application/gba-resource" src="tv-games.js"></script>
+<script type="application/gba-resource" src="tv-art.js"></script>
+<script type="application/gba-resource" src="tv-info.js"></script>
+<script type="application/gba-resource" src="fr-nes.js?v=7"></script>
+<script type="application/gba-resource" src="fr-snes.js?v=7"></script>
+<script type="application/gba-resource" src="fr-fds.js?v=7"></script>
+<script type="application/gba-resource" src="notices-nes.js?v=8"></script>
+<script type="application/gba-resource" src="notices-snes.js?v=8"></script>
+<script type="application/gba-resource" src="notices-fds.js?v=8"></script>
+<script type="application/gba-resource" src="revisions-fr.js?v=6.1"></script>
+<script type="application/gba-resource" src="fr.js?v=9"></script>
+<script type="application/gba-resource" src="app.js?v=10"></script>
 <script type="application/gba-resource" src="museum-insights.js?v=3"></script>
-<script type="application/gba-resource" src="museum-discovery.js?v=2"></script>
+<script type="application/gba-resource" src="museum-discovery.js?v=10"></script>
 <script type="application/gba-resource" src="label-logos.js"></script>
-<script type="application/gba-resource" src="museum-labels.js?v=2"></script>
+<script type="application/gba-resource" src="museum-labels.js?v=10"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script type="application/gba-resource" src="sync.js?v=4"></script>
 <script defer src="pwa.js?v=2"></script>
@@ -144,11 +155,35 @@ body{background:var(--paper);color:var(--ink)}
 .classic-feature h2{color:var(--accent)}
 .gba-guest .market form{display:none}
 @media(max-width:640px){.classic-feature{grid-template-columns:1fr;padding:16px}.systems a{flex-basis:40%}}
+
+.systems .family{flex-basis:100%;margin:7px 0 0;text-transform:uppercase;letter-spacing:.11em;font-size:.73rem}
+.systems .sys-all{flex-basis:100%;display:flex;justify-content:space-between;align-items:center}
+.systems .sys-all small{margin:0}
+.systems .sys-nes{background:#e5e3e1;color:#992324;border-left:7px solid #bb2329}
+.systems .sys-fds{background:#ffdf80;color:#542214;border-left:7px solid #b7412f}
+.systems .sys-snes{background:linear-gradient(to right,#2569bf 25%,#18a063 25% 50%,#eac441 50% 75%,#ce3138 75%) top/100% 5px no-repeat,#e5e4ef;color:#393457}
+.systems a[aria-current]{background:var(--ink);color:#fff}
+:root[data-console=nes]{--accent:#b3222b;--ink:#302f34;--paper:#efedec}
+:root[data-console=snes]{--accent:#494783;--ink:#35344d;--paper:#edeef5}
+:root[data-console=fds]{--accent:#ac301d;--ink:#4c3128;--paper:#fff6d8}
+
+.fr-copy{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;margin:10px 0 16px}
+.fr-guide,.fr-zelda{margin:18px 0;padding:18px}
+.fr-zelda{background:#fff1c8;color:#482f1d;border-left:5px solid #b7412f;border-radius:12px}
+.fr-compare,.fr-guide{line-height:1.55}
+.fr-compare summary,.fr-guide summary{cursor:pointer;color:var(--accent);font-weight:750;padding:10px 0}
+.fr-terms,.fr-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}
+.fr-terms article,.fr-pair section{background:var(--paper);color:var(--ink);border-radius:14px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.fr-terms article[hidden]{display:none}
+.fr-terms [lang=ja]{font-size:1.05rem;margin-top:8px}
+.fr-terms p{margin:6px 0;font-size:.94rem}
+.fr-guide input{width:100%;max-width:500px;font-size:16px}
+.classic-feature:has(.fr-compare[open]){grid-template-columns:1fr}
 </style></head>
 <body>
 <section id="gba-login-screen" aria-label="Connexion à Nintendo Retro Museum"><div class="gba-login-card"><img class="gba-login-mark" src="pwa-icons/icon-192.png" alt=""><h1>Nintendo Retro Museum</h1><p>Connecte-toi à ton profil de collectionneur.</p><form id="gba-gate-form"><fieldset id="gba-gate-fields" disabled><label>Adresse e-mail<input id="gba-gate-email" name="email" type="email" autocomplete="username" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Se connecter</button></fieldset></form><p id="gba-gate-status" class="gba-login-status" role="status" aria-live="polite">Vérification de la connexion…</p><div class="gba-login-links"><a id="gba-auth-switch" href="?inscription=1">Créer un compte</a><a href="?catalogue=world">Explorer le catalogue sans compte</a></div><noscript>Active JavaScript pour te connecter.</noscript></div></section>
 <header class="wrap header"><a class="brand" href="index.html" aria-label="Retour à la collection"><strong>Nintendo Retro Museum</strong></a><a href="translation.html" class="nav-link">Traduction</a><a href="index.html" class="nav-link">Collection</a></header>
 <main id="app" class="wrap" aria-live="polite"></main>
-<footer class="wrap footer">Nintendo Retro Museum · Musée indépendant, sans affiliation avec Nintendo <span>Jaquettes GB/GBC · <a href="https://thumbnails.libretro.com/">Libretro</a> · Listes adaptées des contributeurs de Wikipédia (<a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_games">GB</a>, <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Color_games">GBC</a> et <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games">GBA</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Les prix sont des estimations, pas des garanties de vente. · Jaquettes : <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a> (lorsqu’elles sont disponibles).</span></footer>
+<footer class="wrap footer">Nintendo Retro Museum · Musée indépendant, sans affiliation avec Nintendo <span>Illustrations · <a href="https://thumbnails.libretro.com/">Libretro</a> · Traductions assistées par <a href="https://github.com/Helsinki-NLP/Opus-MT">OPUS-MT</a> (J. Tiedemann et S. Thottingal, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), modèle anglais–français via Argos Translate · Jeux de salon · <a href="https://en.wikipedia.org/wiki/List_of_Nintendo_Entertainment_System_games">NES</a>, <a href="https://en.wikipedia.org/wiki/List_of_Super_Nintendo_Entertainment_System_games">SNES</a>, <a href="https://en.wikipedia.org/wiki/List_of_Famicom_Disk_System_games">FDS</a> · Listes adaptées des contributeurs de Wikipédia (<a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_games">GB</a>, <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Color_games">GBC</a> et <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games">GBA</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Les prix sont des estimations, pas des garanties de vente. · Jaquettes : <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a> (lorsqu’elles sont disponibles).</span></footer>
 <noscript>Active JavaScript dans Safari pour consulter ton catalogue.</noscript>
 </body></html>

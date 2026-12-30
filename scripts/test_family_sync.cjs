@@ -24,7 +24,7 @@ function device(){
 }
 (async()=>{
  const a=device(),b=device(),p=a.snapshot();
- const ids=['gb-bbc80c2ce9f53b','gbc-3fca14555316d1','eu-554'];
+ const ids=['gb-bbc80c2ce9f53b','gbc-3fca14555316d1','eu-554','nes-9ed622f39df35f','snes-57d96f829f4d29f374e','fds-22bd88b2a40395'];
  p['gbaMuseum.games.v2']=Object.fromEntries(ids.map((catalogueId,i)=>[i,{catalogueId}]));
  p['gbaMuseum.ratingsMarket.v1']={wishlist:ids,ratings:{[ids[0]]:9},market:{[ids[1]+':EU']:{pc:[{date:'2026-01-01',avg:21}]}}};
  assert(await a.writeRow(p,null));
@@ -34,5 +34,5 @@ function device(){
  assert(await a.writeRow(p,version));
  assert.equal(await b.writeRow(p,version),null);
  assert.throws(()=>b.validate({}));
- console.log('Three consoles, restore, incomplete payload and stale revision: OK');
+ console.log('Six catalogues, restore, incomplete payload and stale revision: OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

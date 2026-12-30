@@ -280,7 +280,7 @@ function renderHome(){
  const allGames=windowMuseumGames().filter(g=>inScope(GBA_BY_ID.get(euMatches(g))));
  const GBA_CATALOGUE=windowMuseumTitles().filter(inScope);
  const baseCount=GBA_CATALOGUE.filter(c=>euOwned(c)).length;let pcObserved=allGames.filter(g=>pcLatest(g)).length,pcTotal=allGames.reduce((a,g)=>a+(pcLatest(g)?.avg||0),0);let total=allGames.reduce((s,g)=>s+(value(g)||0),0),missing=allGames.filter(g=>value(g)==null).length;
- app.innerHTML='<section class="hero"><div><h1>Ma collection</h1><p class="muted">Les cartouches, leur histoire et leur valeur.</p></div><div class="actions"><a href="?catalogue=world" class="button">Catalogue mondial</a><a id="add" class="button primary" href="?rechercher=1">Rechercher un jeu</a></div></section><section class="stats"><div class="stat"><small>Références</small><strong>'+allGames.length+'</strong><small>Cartouches</small></div><div class="stat"><small>Total indicatif € (eBay / anciennes estimations)</small><strong>'+money(total)+'</strong><small>'+missing+' sans estimation</small></div><div class="stat"><small>PriceCharting · relevés datés</small><strong>'+usd(pcTotal)+'</strong><small>'+pcObserved+' / '+allGames.length+' références</small></div><div class="stat"><small>Progression du catalogue</small><strong>'+baseCount+' / '+GBA_CATALOGUE.length+'</strong><small>'+Math.round(baseCount/GBA_CATALOGUE.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">PriceCharting (USD) et eBay (EUR) sont deux cotations indépendantes. Les anciens index non datés ne comptent pas dans le total PriceCharting. Les courbes affichent uniquement des observations réelles.</p><div class="controls"><input id="q" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu"><select id="r" aria-label="Région"><option value="">Toutes régions</option>'+[...new Set(allGames.map(g=>g.region))].map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="genre" aria-label="Genre"><option value="">Tous les genres</option>'+[...new Set(allGames.flatMap(genreOptions))].sort((a,b)=>a.localeCompare(b,'fr')).map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="sort" aria-label="Trier"><option value="title">Titre A–Z</option><option value="pc">Cote PriceCharting décroissante</option><option value="value">Valeur eBay / estimée décroissante</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option><option value="year">Année</option></select></div><p class="count" id="count"></p><div class="grid" id="list"></div><details class="panel form-section"><summary>Sauvegarde et partage de mes modifications</summary><p class="muted">Tes ajouts manuels sont enregistrés sur cet appareil. Pour les partager avec ton iPhone, télécharge les fichiers modifiés et remplace-les sur ton hébergement GitHub Pages.</p><div class="actions" style="margin-top:12px"><button id="export-games">Exporter games.js</button><button id="export-prices">Exporter prices.js</button><button id="export-pc">Exporter pricecharting.js</button></div></details>'+gbaBackupUI()+'<div id="editor"></div>';
+ app.innerHTML='<section class="hero"><div><h1>Ma collection</h1><p class="muted">Tes jeux, leur histoire et leur valeur.</p></div><div class="actions"><a href="?catalogue=world" class="button">Catalogue mondial</a><a id="add" class="button primary" href="?rechercher=1">Rechercher un jeu</a></div></section><section class="stats"><div class="stat"><small>Références</small><strong>'+allGames.length+'</strong><small>Exemplaires</small></div><div class="stat"><small>Total indicatif € (eBay / anciennes estimations)</small><strong>'+money(total)+'</strong><small>'+missing+' sans estimation</small></div><div class="stat"><small>PriceCharting · relevés datés</small><strong>'+usd(pcTotal)+'</strong><small>'+pcObserved+' / '+allGames.length+' références</small></div><div class="stat"><small>Progression du catalogue</small><strong>'+baseCount+' / '+GBA_CATALOGUE.length+'</strong><small>'+Math.round(baseCount/GBA_CATALOGUE.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">PriceCharting (USD) et eBay (EUR) sont deux cotations indépendantes. Les anciens index non datés ne comptent pas dans le total PriceCharting. Les courbes affichent uniquement des observations réelles.</p><div class="controls"><input id="q" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu"><select id="r" aria-label="Région"><option value="">Toutes régions</option>'+[...new Set(allGames.map(g=>g.region))].map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="genre" aria-label="Genre"><option value="">Tous les genres</option>'+[...new Set(allGames.flatMap(genreOptions))].sort((a,b)=>a.localeCompare(b,'fr')).map(r=>'<option>'+esc(r)+'</option>').join('')+'</select><select id="sort" aria-label="Trier"><option value="title">Titre A–Z</option><option value="pc">Cote PriceCharting décroissante</option><option value="value">Valeur eBay / estimée décroissante</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option><option value="year">Année</option></select></div><p class="count" id="count"></p><div class="grid" id="list"></div><details class="panel form-section"><summary>Sauvegarde et partage de mes modifications</summary><p class="muted">Tes ajouts manuels sont enregistrés sur cet appareil. Pour les partager avec ton iPhone, télécharge les fichiers modifiés et remplace-les sur ton hébergement GitHub Pages.</p><div class="actions" style="margin-top:12px"><button id="export-games">Exporter games.js</button><button id="export-prices">Exporter prices.js</button><button id="export-pc">Exporter pricecharting.js</button></div></details>'+gbaBackupUI()+'<div id="editor"></div>';
  gbaBindBackup();
  const filters=()=>{let q=clean(document.querySelector('#q').value),r=document.querySelector('#r').value,ge=document.querySelector('#genre').value,s=document.querySelector('#sort').value;let shown=allGames.filter(g=>clean(g.title+' '+(g.ebayQuery||'')+' '+genreOptions(g).join(' ')).includes(q)&&(!r||g.region===r)&&(!ge||genreOptions(g).includes(ge))).sort((a,b)=>s==='pc'?(pcReference(b)?.avg??-1)-(pcReference(a)?.avg??-1):s==='mc'?(b.metacritic??gbaCriticsFor(b).mc?.v??-1)-(a.metacritic??gbaCriticsFor(a).mc?.v??-1):s==='gr'?(b.grScore??gbaCriticsFor(b).gr?.v??-1)-(a.grScore??gbaCriticsFor(a).gr?.v??-1):['ign','famitsu','chirimen','bangumi','minimap'].includes(s)?(gbaCriticsFor(b)[s]?.v??-1)-(gbaCriticsFor(a)[s]?.v??-1):s==='mine'?(gbaMyRating(b)??-1)-(gbaMyRating(a)??-1):s==='value'?(value(b)??-1)-(value(a)??-1):s==='year'?a.year-b.year:a.title.localeCompare(b.title,'fr'));document.querySelector('#count').textContent=shown.length+' jeu'+(shown.length!==1?'x':'');document.querySelector('#list').innerHTML=shown.length?shown.map(g=>'<a class="game" href="?jeu='+encodeURIComponent(g.id)+'"><div class="game-media">'+imageMarkup(g)+'</div><div class="game-content"><span class="meta">'+esc(g.region)+' · '+esc(g.year)+' · '+esc(genreTypes(g)[0])+'</span><h2>'+esc(g.title)+'</h2><div class="game-price"><div><strong>'+usd(pcReference(g)?.avg)+'</strong><small>PriceCharting · '+esc(pcLabel(pcReference(g)))+'</small></div>'+chart(g,true,'pc')+'</div><div class="game-price secondary-price"><div><strong>'+money(value(g))+'</strong><small>eBay · '+esc(status(g))+'</small></div>'+chart(g,true)+'</div>'+scoreBadges(g)+'</div></a>').join(''):'<p class="no-results">Aucun jeu ne correspond.</p>'};
  document.querySelectorAll('.controls input,.controls select').forEach(e=>e.addEventListener('input',filters));filters();
@@ -1993,7 +1993,7 @@ const EU_EDITORIAL = {
 // Nintendo Retro Museum 3.3 — unified three-region catalogue. Existing EU IDs and cache keys remain stable.
 const EU_LIST_SOURCE='https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games';
 const EU_OWNED={'001':'eu-554','002':'eu-555','003':'eu-556','004':'eu-560','005':'eu-221','006':'eu-400','007':'eu-214','008':'eu-213','009':'eu-468','010':'eu-730','011':'eu-806','012':'eu-724','013':'eu-726','014':'eu-841','015':'eu-725','016':'eu-427','017':'eu-222','018':'eu-676','019':'eu-678','020':'eu-836','021':'eu-347','022':'eu-061','023':'eu-566','024':'eu-416','025':'eu-418','026':'eu-503','027':'eu-237','028':'eu-327','029':'eu-673','030':'eu-127','032':'eu-266','033':'world-212','034':'world-213','035':'world-470','036':'world-448','037':'world-449','038':'world-447','039':'world-655','040':'eu-742','041':'eu-094'};
-const platforms={all:'Toutes',gb:'Game Boy',gbc:'Game Boy Color',gba:'Game Boy Advance',dual:'Color compatible GB'};
+const platforms={all:'Toutes',gb:'Game Boy',gbc:'Game Boy Color',gba:'Game Boy Advance',dual:'Color compatible GB',nes:'NES / Famicom',snes:'Super NES / Super Famicom',fds:'Famicom Disk System'};
 const platform=c=>c?.system||'gba';
 const scope=new URLSearchParams(location.search).get('console');
 document.documentElement.dataset.console=scope||'all';
@@ -2003,7 +2003,7 @@ function platformMenu(){
  return '<nav class="systems" aria-label="Consoles">'+Object.entries(platforms).map(([id,label])=>{
   url.searchParams.set('console',id);
   const items=GBA_CATALOGUE.filter(c=>id==='all'||(id==='dual'?c.dual:platform(c)===id));
-  return '<a class="sys-'+id+'" href="'+esc(url.search)+'" '+((scope||'all')===id?'aria-current="page"':'')+'>'+label+'<small>'+items.filter(euOwned).length+' / '+items.length+'</small></a>';
+  return (id==='gb'?'<strong class="family">Consoles portables</strong>':id==='nes'?'<strong class="family">Consoles de salon</strong>':'')+'<a class="sys-'+id+'" href="'+esc(url.search)+'" '+((scope||'all')===id?'aria-current="page"':'')+'>'+label+'<small>'+items.filter(euOwned).length+' / '+items.length+'</small></a>';
  }).join('')+'</nav>';
 }
 function classicDetail(c,z){
@@ -2015,14 +2015,14 @@ function classicDetail(c,z){
  const img=gbaExternalCover(c,true,z);
  const illustration=img?'<figure style="margin:0"><img style="max-width:100%;max-height:340px" referrerpolicy="no-referrer" src="'+esc(img.url)+'" alt="'+esc(c.title)+'"><figcaption data-source class="muted" style="font-size:.8rem;margin-top:8px">'+esc(img.caption)+'</figcaption></figure>':'';
  const feature='<section class="classic-feature panel"><div>'+gbaGameplayMarkup(c,c.title,illustration)+'</div><div><h2>'+esc(m.genres?.join(' · ')||'Présentation')+'</h2>'+
- (m.intro?'<p>'+esc(m.intro)+'</p>':m.summary?'<p lang="en">'+esc(m.summary)+'</p>':'')+
+ frenchSummary(c,m)+
  (m.review?'<h3>Avis de la rédaction du musée</h3><p>'+esc(m.review)+'</p>':'')+
  (m.score?'<p>Critiques IGDB · '+m.score+'/100 ('+m.votes+' avis)</p>':'')+
  (m.source?'<a href="'+esc(m.source)+'" target="_blank" rel="noopener">Source IGDB</a> · ':'')+
  '<a href="https://www.google.com/search?q='+encodeURIComponent(c.title+' '+label+' test critique')+'" target="_blank" rel="noopener">Rechercher des tests</a></div></section>';
  document.title=c.title+' · '+label;
- app.innerHTML='<a class="back" href="?catalogue=world&console='+c.system+'">‹ '+label+'</a><section class="hero"><div><span class="meta">'+label+(c.dual?' · Compatible Game Boy':'')+'</span><h1>'+esc(c.title)+'</h1><p>'+esc(c.aliases.join(' · '))+'</p></div></section>'+
- feature+'<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
+ app.innerHTML='<a class="back" href="?catalogue=world&console='+c.system+'">‹ '+esc(label)+'</a><section class="hero"><div><span class="meta">'+label+(m.turbo?' · Adaptateur Sufami Turbo':'')+(c.dual?' · Compatible Game Boy':'')+'</span><h1>'+esc(c.title)+'</h1><p>'+esc(c.aliases.join(' · '))+'</p></div></section>'+
+ feature+frenchGuide(c,m)+'<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.localTitles[k]?' — '+esc(c.localTitles[k]):'')+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
  '<div class="classic-private"><div class="actions"><select id="edition" aria-label="Édition">'+zones.map(k=>'<option value="'+k+'" '+(k===z?'selected':'')+'>'+GBA_ZONE_LABEL[k]+'</option>').join('')+'</select><button class="button primary" id="classic-add">Ajouter à ma collection</button>'+gbaWishButton(c.id)+'</div>'+
  copies.map(g=>'<p>'+esc(g.region)+' · #'+esc(g.id)+' '+gbaRemoveButton(g)+'</p>').join('')+gbaMyRatingPanel(c)+'</div></section>'+gbaMarketPanel(c);
  gbaBindMarket(c,z);gbaBindGameplay(c);
@@ -3997,6 +3997,13 @@ const classicRows=[["gb-f0ddc1dd6e889f","3 Chōme no Tama: Tama and Friends – 
 for(const [id,title,aliases,developer,publisher,years,dual,year] of classicRows){
  GBA_CATALOGUE.push({id,title,aliases,developer,publisher,years,dual,system:id.split('-')[0],original:title,year,euYear:years.EU,regions:Object.keys(years),localTitles:{}});
 }
+const tvSystems=window.tvArt[1];
+const tvMarket=(c,z)=>({nes:z==='JP'?'Famicom':'NES',snes:z==='JP'?'Super Famicom':'SNES',fds:'Famicom Disk System'})[c.system];
+for(const [id,title,aliases,developer,publisher,years,dual,year,localTitles] of window.tvRows){
+ const system=id.split('-')[0];
+ GBA_CATALOGUE.push({id,title,aliases,developer,publisher,years,dual,year,localTitles,system,original:title,euYear:years.EU,regions:Object.keys(years)});
+ window.classicMedia[id]=localizedRecord(id,{...window.tvArt[0][id],...window.tvInfo?.[id]});
+}
 const GBA_BY_ID=new Map(GBA_CATALOGUE.map(c=>[c.id,c]));
 const GBA_ZONES=['EU','JP','NA'];
 const GBA_ZONE_LABEL={EU:'Europe / PAL',JP:'Japon',NA:'USA / Amérique du Nord'};
@@ -4238,7 +4245,7 @@ function gbaAddEdition(c,zone){
  if(!c||!gbaZones(c).includes(zone))return {error:'Choisis une édition disponible.'};
  const id=gbaNextCopyId();
  const base=euBase(c),d=euCached(c),title=c.localTitles[zone]||c.title,genre=(base.genre==='À renseigner'||base.genre==='À compléter'?'':base.genre)||d.genres?.[0]||'';
- const g={id,catalogueId:c.id,title,year:c.years[zone]||c.year,region:GBA_ZONE_PERSONAL[zone],genre,types:base.owned&&genre&&genreTypes(base.owned)[0]===genre?genreTypes(base.owned):genre?[genre]:[],synopsis:base.synopsis||'',desc:base.gameplay||'',condition:'Cartouche seule',language:'À vérifier',image:'',purchase:null,value:null,ebayQuery:title,pcTitle:title,pcConsole:c.system?({EU:'PAL ',JP:'JP ',NA:''})[zone]+(c.dual||c.system==='gbc'?'GameBoy Color':'GameBoy'):({EU:'PAL GameBoy Advance',JP:'JP GameBoy Advance',NA:'GameBoy Advance'})[zone]};
+ const g={id,catalogueId:c.id,title,year:c.years[zone]||c.year,region:GBA_ZONE_PERSONAL[zone],genre,types:base.owned&&genre&&genreTypes(base.owned)[0]===genre?genreTypes(base.owned):genre?[genre]:[],synopsis:base.synopsis||'',desc:base.gameplay||'',condition:c.system==='fds'?'Disquette seule':'Cartouche seule',language:'À vérifier',image:'',purchase:null,value:null,ebayQuery:title,pcTitle:title,pcConsole:tvMarket(c,zone)?(zone==='EU'?'PAL ':'')+tvMarket(c,zone):c.system?({EU:'PAL ',JP:'JP ',NA:''})[zone]+(c.dual||c.system==='gbc'?'GameBoy Color':'GameBoy'):({EU:'PAL GameBoy Advance',JP:'JP GameBoy Advance',NA:'GameBoy Advance'})[zone]};
  const next={...overrides,[id]:g};
  if(!save('gbaMuseum.games.v2',next))return {error:'Impossible d’enregistrer le jeu sur cet appareil. Vérifie le stockage disponible.'};
  overrides=next;mergeGames();
@@ -4439,8 +4446,8 @@ async function gbaRetrieveWikiReviews(lang,p,sections){
 function gbaMarketLinks(c,z){
  if(c.system){
   const name=c.localTitles[z]||c.title, region={JP:'JP ',NA:'',EU:'PAL '}[z];
-  const pc=encodeURIComponent(name+' '+region+(c.system==='gb'?'GameBoy':'GameBoy Color'));
-  const eb='https://www.ebay.fr/sch/i.html?_sacat=139973&_nkw='+encodeURIComponent(name+' "'+platforms[c.system]+'" '+({JP:'Japan',NA:'USA',EU:'PAL'})[z]+' -Advance'+(c.system==='gb'?' -Color':''));
+  const pc=encodeURIComponent(name+' '+(tvMarket(c,z)?(z==='EU'?'PAL ':'')+tvMarket(c,z):region+(c.system==='gb'?'GameBoy':'GameBoy Color')));
+  const eb='https://www.ebay.fr/sch/i.html?_sacat=139973&_nkw='+encodeURIComponent(name+' "'+(tvMarket(c,z)||platforms[c.system])+'" '+({JP:'Japan',NA:'USA',EU:'PAL'})[z]+' -Advance'+(c.system==='gb'?' -Color':''));
   return {pc:'https://www.pricecharting.com/search-products?q='+pc+'&type=prices',eb,sold:eb+'&LH_Sold=1&LH_Complete=1'};
  }
  const g=euOwnedList(c).find(g=>gbaPersonalZone(g)===z),name=c.localTitles[z]||c.title;
@@ -4477,7 +4484,7 @@ function gbaTileCotes(c,initialZone){
  return '<div class="tiny muted">Cotes '+GBA_ZONE_SHORT[z]+' · PC '+usd(pc?.avg)+' · eBay '+money(eb?.avg)+(pc&&!pc.date?' (PC non datée)':'')+'</div>';
 }
 function gbaMarketPanel(c){
- return '<section class="market panel"><h2>Cotations par région · cartouche seule</h2><p class="muted">PriceCharting en USD ; eBay en EUR, moyenne des annonces comparables, hors port (pas les ventes conclues). Les montants non relevés restent vides.</p>'+gbaZones(c).map(z=>{
+ return '<section class="market panel"><h2>Cotations par région · '+(c.system==='fds'?'disquette seule':'cartouche seule')+'</h2><p class="muted">PriceCharting en USD ; eBay en EUR, moyenne des annonces comparables, hors port (pas les ventes conclues). Les montants non relevés restent vides.</p>'+gbaZones(c).map(z=>{
   const links=gbaMarketLinks(c,z),pc=gbaMarketRecord(c,z,'pc'),eb=gbaMarketRecord(c,z,'ebay');
   const summary=(p,k)=>'<strong>'+ (k==='pc'?usd(p?.avg):money(p?.avg))+'</strong><p class="tiny muted">'+(p?esc(p.label+' · '+(p.date?fmtDate(p.date):'date inconnue')+(k==='ebay'?' · '+p.count+'/10 annonces':'')):'Aucun relevé')+'</p>'+gbaMarketTrend(c,z,k);
   return '<div class="gba-market-region" style="border-top:1px solid var(--border);padding:16px 0"><h3>'+GBA_ZONE_LABEL[z]+'</h3><div class="ratings-grid" style="margin-top:10px"><div><small>PriceCharting</small>'+summary(pc,'pc')+'<a class="button" href="'+esc(links.pc)+'" target="_blank" rel="noopener">Chercher la cote</a></div><div><small>eBay · annonces</small>'+summary(eb,'ebay')+'<div class="actions"><a class="button" href="'+esc(links.eb)+'" target="_blank" rel="noopener">Annonces</a><a class="button" href="'+esc(links.sold)+'" target="_blank" rel="noopener">Ventes</a></div></div></div><details id="gba-market-details-'+z+'"><summary>Enregistrer un relevé '+GBA_ZONE_SHORT[z]+'</summary><form id="gba-market-form-'+z+'"><label>Date du relevé<input id="gba-date-'+z+'" type="date" max="'+today()+'" value="'+today()+'" required></label><label>PriceCharting · cartouche seule (USD)<input id="gba-pc-'+z+'" type="text" inputmode="decimal" placeholder="Ex. 25,50 (facultatif)"></label><label>eBay · 1 à 10 prix comparables en EUR, séparés par des points-virgules ou retours à la ligne<textarea id="gba-eb-'+z+'" rows="3" placeholder="10,50 ; 12 ; 14,90 (facultatif)"></textarea></label><p class="tiny muted">Vérifie l’édition, écarte reproductions, lots, boîtes et jeux complets. La recherche est un point de départ.</p><button class="primary" type="submit">Calculer et enregistrer</button><p class="message" id="gba-market-msg-'+z+'" aria-live="polite"></p></form></details></div>';
@@ -4507,6 +4514,10 @@ if(!gbaLocalCovers||typeof gbaLocalCovers!=='object'||Array.isArray(gbaLocalCove
 const gbaCoverSearch=c=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent((c.localTitles?.EU||c.original||c.title)+' Game Boy Advance box art front');
 const museumAlternates=new Map();
 function libraryImage(system,kind,file){
+ if(tvSystems[system]){
+  const [repo,sha]=tvSystems[system];
+  return 'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_'+repo+'/'+sha+'/Named_'+kind+'/'+encodeURIComponent(file);
+ }
  if(system==='gba')return 'https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy%20Advance/Named_'+kind+'/'+file;
  const version=system==='gb'?'625145d8633736e4f55076ae2f3e95baad6b8ddc':'9bf72352c41d965988aa3b33574c67d2c924b8cb';
  return 'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_'+platforms[system].replaceAll(' ','_')+'/'+version+'/Named_'+kind+'/'+file;
@@ -4517,15 +4528,15 @@ function gbaExternalCover(c,detailed=false,region=''){
  const alternatives=[];
  if(c.system){
   const m=euCached(c);
-  for(const file of Object.values(m.boxes||{}))alternatives.push(libraryImage(c.system,'Boxarts',file));
-  for(const [kind,file] of Object.entries(m.backup||{}))alternatives.push(libraryImage(c.system,kind,file));
+  for(const file of Object.values(m.boxes||{}))alternatives.push(libraryImage(m.turbo?'turbo':c.system,'Boxarts',file));
+  for(const [kind,file] of Object.entries(m.backup||{}))alternatives.push(libraryImage(m.turbo?'turbo':c.system,kind,file));
  }else{
   const file=window.advanceTitles?.[c.id];
   if(file)alternatives.push(libraryImage('gba','Titles',file));
   if(im.url.includes('t_cover_big_2x/'))alternatives.unshift(im.url.replace('t_cover_big_2x/','t_cover_big/'));
  }
  if(c.system&&im.url.startsWith('https://raw.githubusercontent.com/')){
-  alternatives.unshift('https://thumbnails.libretro.com/Nintendo%20-%20'+encodeURIComponent(platforms[c.system])+'/Named_'+im.url.split('/Named_')[1]);
+  alternatives.unshift('https://thumbnails.libretro.com/Nintendo%20-%20'+encodeURIComponent(tvSystems[c.system]?tvSystems[euCached(c).turbo?'turbo':c.system][0].replaceAll('_',' '):platforms[c.system])+'/Named_'+im.url.split('/Named_')[1]);
  }else if(im.url.startsWith('https://thumbnails.libretro.com/')){
   const path=im.url.split('/Named_')[1];
   alternatives.unshift('https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_'+platforms[platform(c)].replaceAll(' ','_')+'/master/Named_'+path);
@@ -4550,7 +4561,7 @@ function museumPrimary(c,detailed=false,region=''){
   const m=euCached(c), boxes=m.boxes||{};
   const selected=boxes[region]?region:['EU','NA','JP'].find(z=>boxes[z]);
   const file=boxes[selected]||m.reference||m.titleScreen;
-  if(file)return {url:libraryImage(c.system,m.titleScreen?'Titles':'Boxarts',file),caption:(m.titleScreen?'Écran-titre':'Jaquette de référence')+' · Libretro',source:'https://thumbnails.libretro.com/'};
+  if(file)return {url:libraryImage(m.turbo?'turbo':c.system,m.snapOnly?'Snaps':m.titleScreen?'Titles':'Boxarts',file),caption:(m.snapOnly?'Capture de jeu':m.titleScreen?'Écran-titre':'Jaquette de référence')+' · Libretro',source:'https://thumbnails.libretro.com/'};
   if(m.cover)return {url:'https://images.igdb.com/igdb/image/upload/t_cover_big/'+m.cover+'.jpg',caption:'IGDB',source:m.source};
  }
  const manual=gbaLocalCovers[c.id];if(manual&&typeof manual.url==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(manual.url)){
