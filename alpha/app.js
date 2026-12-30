@@ -2013,7 +2013,7 @@ function classicDetail(c,z){
  document.documentElement.dataset.console=c.system;
  const label=platforms[c.system], m=euCached(c);
  const img=gbaExternalCover(c,true,z);
- const illustration=img?'<img style="max-width:100%;max-height:340px" referrerpolicy="no-referrer" src="'+esc(img.url)+'" alt="'+esc(c.title)+'">':'';
+ const illustration=img?'<figure style="margin:0"><img style="max-width:100%;max-height:340px" referrerpolicy="no-referrer" src="'+esc(img.url)+'" alt="'+esc(c.title)+'"><figcaption data-source class="muted" style="font-size:.8rem;margin-top:8px">'+esc(img.caption)+'</figcaption></figure>':'';
  const feature='<section class="classic-feature panel"><div>'+gbaGameplayMarkup(c,c.title,illustration)+'</div><div><h2>'+esc(m.genres?.join(' · ')||'Présentation')+'</h2>'+
  (m.intro?'<p>'+esc(m.intro)+'</p>':m.summary?'<p lang="en">'+esc(m.summary)+'</p>':'')+
  (m.review?'<h3>Avis de la rédaction du musée</h3><p>'+esc(m.review)+'</p>':'')+
@@ -4505,10 +4505,52 @@ function gbaSortScore(c,s){const r=gbaCritics(c);return s==='mine'?gbaMyRating(c
 let gbaLocalCovers=read('gbaMuseum.manualCovers.v1',{});
 if(!gbaLocalCovers||typeof gbaLocalCovers!=='object'||Array.isArray(gbaLocalCovers))gbaLocalCovers={};
 const gbaCoverSearch=c=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent((c.localTitles?.EU||c.original||c.title)+' Game Boy Advance box art front');
+const museumAlternates=new Map();
+function libraryImage(system,kind,file){
+ if(system==='gba')return 'https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy%20Advance/Named_'+kind+'/'+file;
+ const version=system==='gb'?'625145d8633736e4f55076ae2f3e95baad6b8ddc':'9bf72352c41d965988aa3b33574c67d2c924b8cb';
+ return 'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_'+platforms[system].replaceAll(' ','_')+'/'+version+'/Named_'+kind+'/'+file;
+}
 function gbaExternalCover(c,detailed=false,region=''){
+ const im=museumPrimary(c,detailed,region);
+ if(!im)return im;
+ const alternatives=[];
  if(c.system){
-  const m=euCached(c), boxes=m.boxes||{},file=boxes[region]||(!region&&(boxes.EU||boxes.NA||boxes.JP));
-  if(file)return {url:'https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy'+(c.system==='gbc'?'%20Color':'')+'/Named_Boxarts/'+file,caption:'Illustration Libretro',source:'https://thumbnails.libretro.com/'};
+  const m=euCached(c);
+  for(const file of Object.values(m.boxes||{}))alternatives.push(libraryImage(c.system,'Boxarts',file));
+  for(const [kind,file] of Object.entries(m.backup||{}))alternatives.push(libraryImage(c.system,kind,file));
+ }else{
+  const file=window.advanceTitles?.[c.id];
+  if(file)alternatives.push(libraryImage('gba','Titles',file));
+  if(im.url.includes('t_cover_big_2x/'))alternatives.unshift(im.url.replace('t_cover_big_2x/','t_cover_big/'));
+ }
+ if(c.system&&im.url.startsWith('https://raw.githubusercontent.com/')){
+  alternatives.unshift('https://thumbnails.libretro.com/Nintendo%20-%20'+encodeURIComponent(platforms[c.system])+'/Named_'+im.url.split('/Named_')[1]);
+ }else if(im.url.startsWith('https://thumbnails.libretro.com/')){
+  const path=im.url.split('/Named_')[1];
+  alternatives.unshift('https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_'+platforms[platform(c)].replaceAll(' ','_')+'/master/Named_'+path);
+ }
+ museumAlternates.set(new URL(im.url,location.href).href,[...new Set(alternatives)].filter(v=>v!==im.url));
+ return im;
+}
+document.addEventListener('error',event=>{
+ const img=event.target;
+ if(!(img instanceof HTMLImageElement))return;
+ const choices=img.dataset.retries?JSON.parse(img.dataset.retries):museumAlternates.get(img.src);
+ if(!choices?.length)return;
+ event.stopImmediatePropagation();
+ const [url,...rest]=choices;
+ img.dataset.retries=JSON.stringify(rest);
+ const caption=img.closest('figure')?.querySelector('figcaption[data-source]');
+ if(caption)caption.textContent=url.includes('Named_Titles')?'Écran-titre · Libretro':url.includes('Named_Snaps')?'Capture de jeu · Libretro':'Jaquette de référence · Libretro';
+ img.src=url;
+},true);
+function museumPrimary(c,detailed=false,region=''){
+ if(c.system){
+  const m=euCached(c), boxes=m.boxes||{};
+  const selected=boxes[region]?region:['EU','NA','JP'].find(z=>boxes[z]);
+  const file=boxes[selected]||m.reference||m.titleScreen;
+  if(file)return {url:libraryImage(c.system,m.titleScreen?'Titles':'Boxarts',file),caption:(m.titleScreen?'Écran-titre':'Jaquette de référence')+' · Libretro',source:'https://thumbnails.libretro.com/'};
   if(m.cover)return {url:'https://images.igdb.com/igdb/image/upload/t_cover_big/'+m.cover+'.jpg',caption:'IGDB',source:m.source};
  }
  const manual=gbaLocalCovers[c.id];if(manual&&typeof manual.url==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(manual.url)){

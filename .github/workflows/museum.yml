@@ -90,6 +90,7 @@ jobs:
           python3 scripts/build_pwa.py _site
       - name: Publier le musée alpha dans un répertoire séparé
         run: |
+          node scripts/audit_museum_images.cjs
           mkdir -p _site/alpha
           cp alpha/index.html alpha/*.js _site/alpha/
           cp style.css games.js prices.js pricecharting.js covers.js catalogue-updates.js museum-insights.js technical.js label-logos.js _site/alpha/
