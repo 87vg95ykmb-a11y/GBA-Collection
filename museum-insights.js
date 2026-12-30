@@ -1,4 +1,4 @@
-/* GBA Museum — statistiques, disponibilité et documentation technique. */
+/* Nintendo Retro Museum — statistiques, disponibilité et documentation technique. */
 (()=>{
 'use strict';
 const q=new URLSearchParams(location.search), route=q.has('statistiques'), E=esc;
@@ -27,7 +27,7 @@ function progress(){
  return GBA_ZONES.map(z=>{const pool=GBA_CATALOGUE.filter(c=>c.regions.includes(z)),owned=pool.filter(c=>euOwnedList(c).some(g=>gbaPersonalZone(g)===z)).length;return '<div style="margin:15px 0"><div style="display:flex;justify-content:space-between"><strong>'+E(GBA_ZONE_LABEL[z])+'</strong><span>'+owned+' / '+pool.length+' · '+pct(owned,pool.length)+' %</span></div><div class="mx-track"><div class="mx-fill" style="width:'+pct(owned,pool.length)+'%"></div></div></div>'}).join('')
 }
 function dashboard(){
- document.title='GBA Museum — Tableau de bord';
+ document.title='Nintendo Retro Museum — Tableau de bord';
  const mapped=GBA_CATALOGUE.filter(c=>euOwned(c)).length, dated=allGames.filter(g=>validDate(g.acquiredOn)), added=allGames.filter(g=>!validDate(g.acquiredOn)&&validDate(g.addedOn));
  const eur=allGames.filter(g=>validAmount(value(g))), pc=allGames.filter(g=>pcLatest(g)), paid=allGames.filter(g=>validAmount(g.purchase)), paired=paid.filter(g=>latest(g)&&validAmount(latest(g).avg)), sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
  const compare=paired.length?sum(paired,g=>latest(g).avg-g.purchase):null;
