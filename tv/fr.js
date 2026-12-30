@@ -14,10 +14,21 @@ function localizedRecord(id,m){
  const [hash,translation]=reviewed?checked:(window.tvFrench?.[id]||[]);
  const [intro,gameplay]=museumFrenchEdits[id]||[];
  const source=m.summary||'';
- const french=source&&hash===frenchDigest(source)?translation:'';
+ let french=source&&hash===frenchDigest(source)?translation:'';
  const n=window.tvNotices?.[id];
- const notice=!intro&&!m.intro&&(!french||n?.[3])?n:null;
- return {...m,notice,reviewed,originalGenres:m.genres||[],genres:(m.genres?.length?m.genres:notice?.[1]||[]).map(g=>museumFrenchGenres[g]||g),intro:intro||m.intro||notice?.[0]||french||'',gameplay:gameplay||m.gameplay||'',french,adapted:!!intro};
+ let notice=!intro&&!m.intro&&(!french||n?.[3])?n:null;
+ const correction=window.museumRevisions?.[id];
+ const apply=!!correction&&!reviewed&&!intro&&!m.intro&&correction[0]===frenchDigest(notice?.[0]||french);
+ const editorial=apply&&!!correction[2];
+ if(apply){
+  if(notice)notice=[correction[1],notice[1],notice[2],correction[2]];
+  else if(!editorial)french=correction[1];
+ }
+ if(editorial&&id==='nes-d535a1b3009706'){
+  m={...m,genres:['Stratégie'],summary:'',source:'',reference:'https://www.arcade-history.com/?id=53904&n=castle-quest-model-hfc-v4&page=detail'};
+  french='';
+ }
+ return {...m,notice,reviewed,editorial,corrected:apply,originalGenres:m.genres||[],genres:(m.genres?.length?m.genres:notice?.[1]||[]).map(g=>museumFrenchGenres[g]||g),intro:editorial?correction[1]:intro||m.intro||notice?.[0]||french||'',gameplay:gameplay||m.gameplay||'',french,adapted:!!intro||editorial};
 }
 function frenchParagraphs(t,lang='fr'){
  return '<div class="fr-copy" lang="'+lang+'">'+esc(t)+'</div>';
@@ -31,9 +42,9 @@ function noticeCredit(n){
 function frenchSummary(c,m){
  if(!tvSystems[c.system])return m.intro?frenchParagraphs(m.intro):'';
  const source=m.summary||'';
- const detail=m.notice?noticeCredit(m.notice):m.adapted?'Adaptation du musée':m.reviewed?'Traduction révisée · anglais → français':m.french?'Traduction automatique contextualisée · anglais → français':'';
+ const detail=m.reference?'<a target="_blank" rel="noopener" href="'+esc(m.reference)+'">Notice du musée · Arcade History</a>':m.notice?noticeCredit(m.notice):m.adapted?'Adaptation du musée':m.reviewed?'Traduction révisée · anglais → français':m.french?'Traduction automatique contextualisée · anglais → français':'';
  const text=m.intro?frenchParagraphs(m.intro):source?frenchParagraphs(source,'en'):'<p class="muted">Synopsis à documenter.</p>';
- const side=source&&m.french?'<details class="fr-compare"><summary>Comparer le texte anglais et sa traduction</summary><div class="fr-pair"><section><h3>Original · IGDB</h3>'+frenchParagraphs(source,'en')+'</section><section><h3>'+(m.reviewed?'Traduction révisée':'Traduction automatique')+'</h3>'+frenchParagraphs(m.french)+'</section></div></details>':'';
+ const side=source&&m.french?'<details class="fr-compare"><summary>'+(m.editorial?'Comparer la notice et le texte anglais':'Comparer le texte anglais et sa traduction')+'</summary><div class="fr-pair"><section><h3>Original · IGDB</h3>'+frenchParagraphs(source,'en')+'</section><section><h3>'+(m.editorial?'Notice du musée':m.reviewed?'Traduction révisée':'Traduction automatique')+'</h3>'+frenchParagraphs(m.editorial?m.intro:m.french)+'</section></div></details>':'';
  return '<article class="fr-summary">'+(detail?'<small class="muted">'+detail+'</small>':'')+text+(m.gameplay?'<h3>Comment jouer</h3>'+frenchParagraphs(m.gameplay):'')+'</article>'+side;
 }
 function frenchGuide(c,m){
