@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr" class="gba-auth-locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#352356">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nintendo Retro Museum">
+
+<link rel="icon" type="image/png" sizes="192x192" href="pwa-icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pwa-icons/icon-180.png">
+<title>Nintendo Retro Museum — Ma collection</title>
+<link rel="stylesheet" href="style.css?v=3.5">
+<script type="application/gba-resource" src="games.js"></script>
+<script type="application/gba-resource" src="prices.js"></script>
+<script type="application/gba-resource" src="pricecharting.js"></script>
+<script type="application/gba-resource" src="covers.js"></script>
+<script type="application/gba-resource" src="catalogue-updates.js"></script>
+<script type="application/gba-resource" src="technical.js"></script>
+<script type="application/gba-resource" src="classic-media.js"></script>
+<script type="application/gba-resource" src="tv-games.js"></script>
+<script type="application/gba-resource" src="tv-art.js"></script>
+<script type="application/gba-resource" src="tv-info.js"></script>
+<script type="application/gba-resource" src="app.js?v=6"></script>
+<script type="application/gba-resource" src="museum-insights.js?v=2"></script>
+<script type="application/gba-resource" src="museum-discovery.js?v=1"></script>
+<script type="application/gba-resource" src="label-logos.js"></script>
+<script type="application/gba-resource" src="museum-labels.js?v=1"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script type="application/gba-resource" src="sync.js?v=3"></script>
+
+<style>
+#gba-login-screen{display:none}
+html.gba-auth-locked body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 18% 0%,#7762a3 0%,#352356 42%,#1d152c 100%);color:#29213f}
+html.gba-auth-locked body > :not(#gba-login-screen){display:none!important}
+html.gba-auth-locked #gba-login-screen{display:grid!important;min-height:100vh;min-height:100dvh;place-items:center;padding:24px;box-sizing:border-box}
+.gba-login-card{width:min(100%,430px);background:#fcfaff;border:1px solid #dcd1f0;border-radius:26px;padding:clamp(22px,6vw,42px);box-sizing:border-box;box-shadow:0 24px 80px #150b3466}
+.gba-login-mark{width:76px;height:76px;border-radius:18px;display:block;margin:0 auto 18px}.gba-login-card h1{text-align:center;font-size:clamp(1.7rem,6vw,2.4rem);margin:0 0 6px;color:#33234e}.gba-login-card>p{text-align:center;color:#6b607e;margin:0 0 23px}.gba-login-card fieldset{margin:0;padding:0;border:0;display:grid;gap:14px}.gba-login-card label{display:grid;gap:7px;color:#3c3057;font-weight:650;font-size:.95rem}.gba-login-card input{width:100%;min-height:48px;box-sizing:border-box;background:#fff;border:1px solid #cfc4e5;border-radius:12px;padding:10px 12px;color:#22192f;font-size:16px}.gba-login-card button{min-height:48px;background:#50338b!important;color:white!important;border-radius:12px;font-weight:700}.gba-login-card button:disabled{opacity:.55}.gba-login-status{min-height:2em;margin:15px 0 0!important;font-size:.9rem;line-height:1.55}.gba-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:18px 0}.gba-profile-tile{padding:20px;display:grid;gap:10px;align-content:space-between}.gba-profile-tile strong{font-size:2rem;color:#432e74}.gba-profile-notes{display:grid;gap:8px}.gba-profile-note{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #ddd6ea;gap:14px}.gba-profile-note b{white-space:nowrap}.gba-profile-info{overflow-wrap:anywhere}.gba-profile-note:last-child{border-bottom:0}
+
+.gba-login-links{display:grid;gap:12px;margin-top:18px;text-align:center}.gba-login-links a{color:#51368b;font-weight:650}.header .gba-signup{background:#e8ddff!important;color:#38225f!important;border-color:#e8ddff!important}.header .gba-signin{background:#fff!important;color:#352356!important;border-color:white!important}
+.gba-guest #wishlist-nav,.gba-guest #mx-nav,.gba-guest #md-nav,.gba-guest .header a[href="index.html"].nav-link,.gba-guest .hero a[href="index.html"],.gba-guest .gba-catalogue-stats .stat:not(:first-child),.gba-guest #eu-owned,.gba-guest #gba-sort option[value="mine"],.gba-guest .gba-wish-toggle,.gba-guest .gba-quick-price,.gba-guest section:has(#gba-rating-form),.gba-guest details:has(#gba-backup),.gba-guest section:has(#gba-edition),.gba-guest #gba-cover-review,.gba-guest [id^="gba-market-details-"],.gba-guest #mx-acquisition,.gba-guest #mx-rarity form,.gba-guest .back[href="index.html"],.gba-guest [data-mx-tech],.gba-guest #ql-all,.gba-guest label:has(#ql-owned),.gba-guest #md-tour option[value="collection"],.gba-guest #md-tour option[value="wish"],.gba-guest #md-tour option[value="rec"]{display:none!important}.gba-guest .gba-catalogue-stats{grid-template-columns:1fr}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded',async()=>{
+'use strict';
+const KEYS=["gbaMuseum.games.v2","gbaMuseum.collection.removed.v1","gbaMuseum.prices.v2","gbaMuseum.pc.v3","gbaMuseum.ratingsMarket.v1","gbaMuseum.manualCovers.v1"], META='gbaMuseum.sync.meta.v1', VERIFIED='gbaMuseum.auth.verified.v1';
+const native=window.localStorage, get=k=>native.getItem(k), set=(k,v)=>native.setItem(k,v);
+const q=new URLSearchParams(location.search), signup=q.has('inscription'), login=q.has('profil')||signup, privateRoute=login||['jeu','acheter','recommandations','statistiques'].some(k=>q.has(k));
+const form=document.querySelector('#gba-gate-form'), fields=document.querySelector('#gba-gate-fields'), status=document.querySelector('#gba-gate-status'), msg=t=>status.textContent=t;
+const base=location.href.split(/[?#]/)[0], parse=(v)=>{try{return JSON.parse(v)}catch{return null}};
+const originalClient=window.supabase?.createClient('https://wfivrdkkiuealwdtzsfu.supabase.co','sb_publishable_I6x5JspEVvIPBENlTdrrLA_xgLeTQ21',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.GBA_AUTH_CLIENT=originalClient;
+if(signup){document.querySelector('.gba-login-card h1').textContent='Créer un compte';document.querySelector('.gba-login-card>p').textContent='Crée ton propre profil de collectionneur.';form.querySelector('[name=password]').autocomplete='new-password';form.querySelector('[name=password]').minLength=8;form.querySelector('button').textContent='Créer mon compte';document.querySelector('#gba-auth-switch').textContent='Déjà inscrit ? Se connecter';document.querySelector('#gba-auth-switch').href='?profil=1'}
+fields.disabled=!originalClient;
+form.addEventListener('submit',async e=>{e.preventDefault();if(!originalClient)return;const data=new FormData(form);fields.disabled=true;msg(signup?'Création du compte…':'Connexion…');try{
+ const credentials={email:String(data.get('email')).trim(),password:String(data.get('password'))};
+ const response=signup?await originalClient.auth.signUp({...credentials,options:{emailRedirectTo:base+'?profil=1'}}):await originalClient.auth.signInWithPassword(credentials);
+ if(response.error)throw response.error;
+ if(response.data.session){location.replace(base+'?profil=1');return}
+ if(signup){form.reset();msg('Vérifie ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.');return}
+ msg('Connexion impossible. Réessaie.');
+ }catch(e){msg(signup?'Inscription impossible. Vérifie ton adresse, utilise au moins 8 caractères et réessaie.':'Connexion impossible. Vérifie ton adresse e-mail et ton mot de passe.')}finally{fields.disabled=false}});
+async function verified(){if(!originalClient)return null;try{const {data,error}=await originalClient.auth.getSession();if(error||!data.session)return null;const s=data.session;
+ if(navigator.onLine){const v=await originalClient.auth.getUser(s.access_token);if(v.error||v.data?.user?.id!==s.user.id)return null;set(VERIFIED,JSON.stringify({id:s.user.id,expires:s.expires_at}));return s}
+ const v=parse(get(VERIFIED));return v?.id===s.user.id&&s.expires_at*1000>Date.now()&&v.expires*1000>Date.now()?s:null
+ }catch{return null}}
+const session=await verified();
+if(!session&&privateRoute){msg(originalClient?'Connecte-toi pour accéder à ton espace personnel.':'Connexion indisponible. Le catalogue reste accessible.');return}
+if(session&&signup){location.replace(base+'?profil=1');return}
+const guest=!session, prefix=session?'gbMuseum.salon3.account.'+session.user.id+'.':'', scoped=k=>prefix+k, scopeKeys=new Set([...KEYS,META]), guestData=new Map();
+window.GBA_GUEST=guest;window.GBA_AUTH_SESSION=session;window.GBA_ACCOUNT_PREFIX=prefix;
+if(guest&&!q.has('catalogue')&&!q.has('titre')&&!q.has('musee')&&!q.has('rechercher')&&!q.has('etiquettes')){history.replaceState(null,'',base+'?catalogue=world')}
+if(session){
+ const legacy=null;
+ const initialized=get(scoped('initialized'));
+ if(!initialized){
+  if(legacy?.owner===session.user.id){
+   for(const k of [...KEYS,META]){const v=get(k);if(v!==null)set(scoped(k),v)}
+   set(scoped('initialized'),'legacy');
+  }else{
+   if(!navigator.onLine){msg('Connecte-toi à Internet pour ouvrir ce profil pour la première fois.');return}
+   const {data:row,error}=await originalClient.from('museum_sync').select('revision,payload').eq('user_id',session.user.id).maybeSingle();
+   if(error){msg('Impossible de charger ton profil. Réessaie dans quelques instants.');return}
+   if(row){
+    if(KEYS.some(k=>!row.payload?.[k]||typeof row.payload[k]!=='object'||Array.isArray(row.payload[k]))){msg('Sauvegarde incomplète. Les données existantes sont conservées.');return}
+    const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+    const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(row.payload))))),x=>x.toString(16).padStart(2,'0')).join('');
+    for(const k of KEYS)set(scoped(k),JSON.stringify(row.payload[k]));
+    set(scoped(META),JSON.stringify({owner:session.user.id,revision:row.revision,hash:h}));
+    set(scoped('initialized'),'cloud');
+   }else{set(scoped('initialized'),'new')}
+  }
+ }
+}
+const storage={
+ getItem(k){return scopeKeys.has(k)?guest?(guestData.get(k)??null):get(scoped(k)):get(k)},
+ setItem(k,v){if(scopeKeys.has(k)){if(guest)throw Error('Connexion requise');set(scoped(k),String(v))}else set(k,String(v))},
+ removeItem(k){if(scopeKeys.has(k)){if(guest)throw Error('Connexion requise');native.removeItem(scoped(k))}else native.removeItem(k)}
+};
+// Scope only the museum's existing private keys; Supabase and all unrelated keys use the native store.
+Object.defineProperty(window,'localStorage',{configurable:true,value:storage});
+try{
+ for(const tag of document.querySelectorAll('script[type="application/gba-resource"]')){
+  const src=tag.getAttribute('src');if(guest&&src.startsWith('sync.js'))continue;
+  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});
+  if(src==='games.js'){
+   const removed=JSON.stringify(Object.fromEntries(games.map(g=>[g.id,true])));
+   if(guest)guestData.set(KEYS[1],removed);
+   else if(get(scoped('initialized'))==='new'&&get(scoped(KEYS[1]))===null)set(scoped(KEYS[1]),removed);
+  }
+ }
+ if(guest){
+  const nav=document.querySelector('header'), last=nav.querySelector('.nav-link:last-child');
+  if(last){last.insertAdjacentHTML('beforebegin','<a class="nav-link gba-signup" href="?inscription=1">Créer un compte</a><a class="nav-link gba-signin" href="?profil=1">Se connecter</a>');last.hidden=true}
+  document.documentElement.classList.add('gba-guest');
+  const owned=document.querySelector('#ql-owned');if(owned?.checked){owned.checked=false;owned.dispatchEvent(new Event('change'))}
+  // Private form actions are never available in guest mode, even when re-rendered.
+  document.addEventListener('submit',e=>{if(e.target.matches('#gba-rating-form,#gba-cover-form,[id^="gba-market-form"],[data-mx-tech],#mx-rarity form')){e.preventDefault();e.stopImmediatePropagation();location.href='?profil=1'}},true);
+ }
+ document.documentElement.classList.remove('gba-auth-locked');
+}catch(e){console.error('Nintendo Retro Museum',e);msg('Le catalogue n’a pas pu être chargé. Actualise la page.')}
+});
+</script><style>
+.systems{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.systems a{flex:1 1 124px;padding:13px;border-radius:14px;background:#fff;color:#372958;font-weight:800;text-decoration:none;border:2px solid transparent;box-shadow:0 3px 12px #29194712}
+.systems small{display:block;margin-top:6px;font-variant-numeric:tabular-nums}
+.systems .sys-gb{background:#e2eac1;color:#384825}
+.systems .sys-gbc{background:#e6d9ff;color:#512394}
+.systems .sys-gba{background:#dce7ff;color:#273d88}
+.systems [aria-current]{border-color:currentColor}
+.gba-guest .classic-private{display:none}
+
+:root{--ink:#302052;--accent:#6044b8;--paper:#f3f0fc}
+:root[data-console=gb]{--ink:#323930;--accent:#86214c;--paper:#e9ecdf}
+:root[data-console=gbc],:root[data-console=dual]{--ink:#352251;--accent:#6741c2;--paper:#f3edff}
+:root[data-console=gba]{--ink:#202857;--accent:#3949a2;--paper:#eef1fc}
+body{background:var(--paper);color:var(--ink)}
+.header .brand strong{font:900 clamp(18px,3vw,26px)/1.2 system-ui;letter-spacing:-.05em;color:var(--ink)}
+.header .brand strong:before{content:"";display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:1em;background:var(--accent);box-shadow:.47em -.23em #d64578}
+.systems a[aria-current]{background:var(--ink);color:white;border-color:transparent}
+.systems a:hover{outline:2px solid var(--accent)}
+.classic-feature{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;padding:24px;line-height:1.55;margin-bottom:16px}
+.classic-feature>div:first-child{text-align:center;align-self:center}
+.classic-feature img{border-radius:8px;box-shadow:0 6px 16px #21113529}
+.classic-feature h2{color:var(--accent)}
+.gba-guest .market form{display:none}
+@media(max-width:640px){.classic-feature{grid-template-columns:1fr;padding:16px}.systems a{flex-basis:40%}}
+
+.systems .family{flex-basis:100%;margin:7px 0 0;text-transform:uppercase;letter-spacing:.11em;font-size:.73rem}
+.systems .sys-all{flex-basis:100%;display:flex;justify-content:space-between;align-items:center}
+.systems .sys-all small{margin:0}
+.systems .sys-nes{background:#e5e3e1;color:#992324;border-left:7px solid #bb2329}
+.systems .sys-fds{background:#ffdf80;color:#542214;border-left:7px solid #b7412f}
+.systems .sys-snes{background:linear-gradient(to right,#2569bf 25%,#18a063 25% 50%,#eac441 50% 75%,#ce3138 75%) top/100% 5px no-repeat,#e5e4ef;color:#393457}
+.systems a[aria-current]{background:var(--ink);color:#fff}
+:root[data-console=nes]{--accent:#b3222b;--ink:#302f34;--paper:#efedec}
+:root[data-console=snes]{--accent:#494783;--ink:#35344d;--paper:#edeef5}
+:root[data-console=fds]{--accent:#ac301d;--ink:#4c3128;--paper:#fff6d8}
+</style></head>
+<body>
+<section id="gba-login-screen" aria-label="Connexion à Nintendo Retro Museum"><div class="gba-login-card"><img class="gba-login-mark" src="pwa-icons/icon-192.png" alt=""><h1>Nintendo Retro Museum</h1><p>Connecte-toi à ton profil de collectionneur.</p><form id="gba-gate-form"><fieldset id="gba-gate-fields" disabled><label>Adresse e-mail<input id="gba-gate-email" name="email" type="email" autocomplete="username" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Se connecter</button></fieldset></form><p id="gba-gate-status" class="gba-login-status" role="status" aria-live="polite">Vérification de la connexion…</p><div class="gba-login-links"><a id="gba-auth-switch" href="?inscription=1">Créer un compte</a><a href="?catalogue=world">Explorer le catalogue sans compte</a></div><noscript>Active JavaScript pour te connecter.</noscript></div></section>
+<header class="wrap header"><a class="brand" href="index.html" aria-label="Retour à la collection"><strong>Nintendo Retro Museum</strong></a><a href="../translation.html" class="nav-link">Traduction</a><a href="index.html" class="nav-link">Collection</a></header>
+<aside class="wrap" style="padding:12px 16px;border-radius:14px;background:#302052;color:white;line-height:1.55"><b>ALPHA 03 · Consoles de salon</b> · Les modifications restent sur cet appareil. Ta collection principale est préservée. <a style="color:#fff;text-decoration:underline" href="../?catalogue=world">Retour au musée principal</a></aside><main id="app" class="wrap" aria-live="polite"></main>
+<footer class="wrap footer">Nintendo Retro Museum · Catalogue personnel <span>Jaquettes GB/GBC · <a href="https://thumbnails.libretro.com/">Libretro</a> · Jeux de salon · <a href="https://en.wikipedia.org/wiki/List_of_Nintendo_Entertainment_System_games">NES</a>, <a href="https://en.wikipedia.org/wiki/List_of_Super_Nintendo_Entertainment_System_games">SNES</a>, <a href="https://en.wikipedia.org/wiki/List_of_Famicom_Disk_System_games">FDS</a> · Listes adaptées des contributeurs de Wikipédia (<a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_games">GB</a>, <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Color_games">GBC</a> et <a href="https://en.wikipedia.org/wiki/List_of_Game_Boy_Advance_games">GBA</a>) · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · Les prix sont des estimations, pas des garanties de vente. · Jaquettes : <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a> (lorsqu’elles sont disponibles).</span></footer>
+<noscript>Active JavaScript dans Safari pour consulter ton catalogue.</noscript>
+</body></html>

@@ -71,11 +71,21 @@ jobs:
           sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-jpn
           python3 -m pip install --quiet Pillow==11.3.0
           python3 scripts/update_label_logos.py --limit 1538 --seconds 660 --workers 8
+      - name: Compléter les fiches de l’alpha salon avec IGDB
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: |
+          if [ -n "$IGDB_CLIENT_ID" ] && [ -n "$IGDB_CLIENT_SECRET" ]; then
+            python3 scripts/update_tv.py
+          fi
       - name: Conserver l’historique
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prices.js pricecharting.js catalogue-updates.js technical.js label-logos.js
+          git add tv/tv-info.js prices.js pricecharting.js catalogue-updates.js technical.js label-logos.js
           if ! git diff --cached --quiet; then
             git commit -m "Actualiser les données GBA"
             git push origin main
@@ -98,6 +108,14 @@ jobs:
           cp style.css games.js prices.js pricecharting.js covers.js catalogue-updates.js museum-insights.js technical.js label-logos.js _site/alpha/
           cp -r _site/pwa-icons images _site/alpha/
           for script in _site/alpha/*.js; do node --check "$script"; done
+      - name: Tester et publier l’alpha des consoles de salon
+        run: |
+          node scripts/test_tv.cjs
+          mkdir -p _site/tv
+          cp tv/index.html tv/*.js _site/tv/
+          cp style.css games.js prices.js pricecharting.js covers.js catalogue-updates.js museum-insights.js technical.js label-logos.js classic-media.js _site/tv/
+          cp -r _site/pwa-icons images _site/tv/
+          for script in _site/tv/*.js; do node --check "$script"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
