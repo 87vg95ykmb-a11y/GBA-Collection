@@ -2015,14 +2015,14 @@ function classicDetail(c,z){
  const img=gbaExternalCover(c,true,z);
  const illustration=img?'<figure style="margin:0"><img style="max-width:100%;max-height:340px" referrerpolicy="no-referrer" src="'+esc(img.url)+'" alt="'+esc(c.title)+'"><figcaption data-source class="muted" style="font-size:.8rem;margin-top:8px">'+esc(img.caption)+'</figcaption></figure>':'';
  const feature='<section class="classic-feature panel"><div>'+gbaGameplayMarkup(c,c.title,illustration)+'</div><div><h2>'+esc(m.genres?.join(' · ')||'Présentation')+'</h2>'+
- (m.intro?'<p>'+esc(m.intro)+'</p>':m.summary?'<p lang="en">'+esc(m.summary)+'</p>':'')+
+ frenchSummary(c,m)+
  (m.review?'<h3>Avis de la rédaction du musée</h3><p>'+esc(m.review)+'</p>':'')+
  (m.score?'<p>Critiques IGDB · '+m.score+'/100 ('+m.votes+' avis)</p>':'')+
  (m.source?'<a href="'+esc(m.source)+'" target="_blank" rel="noopener">Source IGDB</a> · ':'')+
  '<a href="https://www.google.com/search?q='+encodeURIComponent(c.title+' '+label+' test critique')+'" target="_blank" rel="noopener">Rechercher des tests</a></div></section>';
  document.title=c.title+' · '+label;
  app.innerHTML='<a class="back" href="?catalogue=world&console='+c.system+'">‹ '+esc(label)+'</a><section class="hero"><div><span class="meta">'+label+(m.turbo?' · Adaptateur Sufami Turbo':'')+(c.dual?' · Compatible Game Boy':'')+'</span><h1>'+esc(c.title)+'</h1><p>'+esc(c.aliases.join(' · '))+'</p></div></section>'+
- feature+'<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.localTitles[k]?' — '+esc(c.localTitles[k]):'')+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
+ feature+frenchGuide(c,m)+'<section class="panel"><h2>Éditions</h2><p>'+esc(c.developer)+' · '+esc(c.publisher)+'</p><p>'+zones.map(k=>GBA_ZONE_LABEL[k]+(c.localTitles[k]?' — '+esc(c.localTitles[k]):'')+(c.years[k]?' ('+c.years[k]+')':'')).join(' · ')+'</p>'+
  '<div class="classic-private"><div class="actions"><select id="edition" aria-label="Édition">'+zones.map(k=>'<option value="'+k+'" '+(k===z?'selected':'')+'>'+GBA_ZONE_LABEL[k]+'</option>').join('')+'</select><button class="button primary" id="classic-add">Ajouter à ma collection</button>'+gbaWishButton(c.id)+'</div>'+
  copies.map(g=>'<p>'+esc(g.region)+' · #'+esc(g.id)+' '+gbaRemoveButton(g)+'</p>').join('')+gbaMyRatingPanel(c)+'</div></section>'+gbaMarketPanel(c);
  gbaBindMarket(c,z);gbaBindGameplay(c);
@@ -4002,7 +4002,7 @@ const tvMarket=(c,z)=>({nes:z==='JP'?'Famicom':'NES',snes:z==='JP'?'Super Famico
 for(const [id,title,aliases,developer,publisher,years,dual,year,localTitles] of window.tvRows){
  const system=id.split('-')[0];
  GBA_CATALOGUE.push({id,title,aliases,developer,publisher,years,dual,year,localTitles,system,original:title,euYear:years.EU,regions:Object.keys(years)});
- window.classicMedia[id]={...window.tvArt[0][id],...window.tvInfo?.[id]};
+ window.classicMedia[id]=localizedRecord(id,{...window.tvArt[0][id],...window.tvInfo?.[id]});
 }
 const GBA_BY_ID=new Map(GBA_CATALOGUE.map(c=>[c.id,c]));
 const GBA_ZONES=['EU','JP','NA'];

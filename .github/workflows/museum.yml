@@ -81,11 +81,18 @@ jobs:
           if [ -n "$IGDB_CLIENT_ID" ] && [ -n "$IGDB_CLIENT_SECRET" ]; then
             python3 scripts/update_tv.py
           fi
+      - name: Traduire les nouvelles descriptions IGDB en français
+        if: ${{ github.event_name != 'push' }}
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet ctranslate2==4.9.5 sentencepiece==0.2.3 pysbd==0.3.4
+          python3 scripts/localize_tv.py
       - name: Conserver l’historique
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tv/tv-info.js prices.js pricecharting.js catalogue-updates.js technical.js label-logos.js
+          git add tv/tv-info.js tv/fr-nes.js tv/fr-snes.js tv/fr-fds.js prices.js pricecharting.js catalogue-updates.js technical.js label-logos.js
           if ! git diff --cached --quiet; then
             git commit -m "Actualiser les données GBA"
             git push origin main
@@ -111,6 +118,7 @@ jobs:
       - name: Tester et publier l’alpha des consoles de salon
         run: |
           node scripts/test_tv.cjs
+          node scripts/test_tv_fr.cjs
           mkdir -p _site/tv
           cp tv/index.html tv/*.js _site/tv/
           cp style.css games.js prices.js pricecharting.js covers.js catalogue-updates.js museum-insights.js technical.js label-logos.js classic-media.js _site/tv/
