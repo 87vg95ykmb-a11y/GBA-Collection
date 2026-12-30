@@ -4262,12 +4262,15 @@ function renderGBACatalogue(initialZone='',wishlistOnly=false){
  const view=initialZone?GBA_CATALOGUE.filter(c=>c.regions.includes(initialZone)):GBA_CATALOGUE;
  const selectedOwned=view.filter(c=>euOwned(c)).length;
  document.title=wishlistOnly?'Nintendo Retro Museum — À acheter':'Nintendo Retro Museum — Catalogue '+(initialZone?GBA_ZONE_LABEL[initialZone]:'mondial');
- app.innerHTML=(wishlistOnly?'<section class="hero"><div><h1>À acheter</h1><p class="muted">Les jeux de ta liste d’achats, toutes régions confondues.</p></div><a class="button" href="?catalogue=world">Catalogue mondial</a></section>':'<section class="hero"><div><span class="meta">NINTENDO RETRO MUSEUM · TOUTES ZONES</span><h1>Catalogue mondial</h1><p class="muted">Un jeu, une fiche. Les éditions régionales sont regroupées.</p></div><a class="button" href="index.html">Ma collection</a></section><nav class="gba-region-switch" aria-label="Régions">'+['',...GBA_ZONES].map(z=>'<a class="button" href="'+gbaCatalogueURL(z)+(Object.hasOwn(platforms,scope)?'&console='+scope:'')+'" '+(z===initialZone?'aria-current="page"':'')+'>'+esc(z?GBA_ZONE_LABEL[z]:'Toutes les régions')+' <small>'+zoneCount(z).toLocaleString('fr-FR')+'</small></a>').join('')+'</nav><section class="stats gba-catalogue-stats"><div class="stat"><small>Jeux uniques · trois zones</small><strong>'+GBA_CATALOGUE.length.toLocaleString('fr-FR')+'</strong><small>Sans doublons de localisation</small></div><div class="stat"><small>Jeux différents dans ma collection</small><strong>'+baseCount+'</strong><small>Exemplaires régionaux regroupés ici</small></div><div class="stat"><small>'+(initialZone?'Titres de cette zone que je possède':'Progression du catalogue')+'</small><strong>'+selectedOwned+' / '+view.length+'</strong><small>'+Math.round(selectedOwned/view.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">Europe/PAL, Japon et Amérique du Nord (USA) : un même titre peut appartenir à plusieurs zones. Les jeux exclusifs à d’autres zones ne sont pas inclus. Les titres locaux, années et régions proviennent de la <a target="_blank" rel="noopener" href="'+EU_LIST_SOURCE+'">liste Wikipédia</a> (17/12/2026). Un astérisque (*) signale une année connue mais sans date documentée pour la zone choisie.</p>')+'<div class="controls"><input id="eu-q" placeholder="Rechercher un titre, même japonais…" aria-label="Rechercher un titre"><select id="eu-year" aria-label="Année"><option value="">Toutes années</option>'+[...new Set(view.map(c=>initialZone?(c.years[initialZone]||c.year):c.year))].filter(Boolean).sort().map(y=>'<option>'+y+'</option>').join('')+'</select><select id="eu-genre" aria-label="Genre"><option value="">Tous les genres</option><option value="__missing">Genre à compléter</option>'+[...new Set(view.map(euGenre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')).map(g=>'<option>'+esc(g)+'</option>').join('')+'</select><select id="eu-owned" aria-label="Collection"><option value="">Tous les jeux</option><option value="yes">Dans ma collection (toute région)</option><option value="no">À collectionner</option>'+(initialZone?'<option value="edition">Édition de cette zone possédée</option>':'')+'</select><select id="gba-data-status" aria-label="Notes et cotations"><option value="">Toutes les fiches</option><option value="mc">Avec Metacritic</option><option value="gr">Avec GameRankings</option><option value="ign">Avec IGN (USA)</option><option value="famitsu">Avec Famitsu (Japon)</option><option value="chirimen">Avec Chirimen (Japon)</option><option value="bangumi">Avec Bangumi (Chine)</option><option value="minimap">Avec Minimap (Corée du Sud)</option><option value="unrated">Sans note vérifiée</option><option value="price">Avec au moins une cote</option><option value="missing">Cotation manquante</option></select><select id="gba-sort" aria-label="Trier"><option value="">Titre A–Z</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option></select><select id="gba-cover-status" aria-label="Illustrations"><option value="">Toutes illustrations</option><option value="yes">Avec jaquette ou photo</option><option value="no">Sans illustration</option><option value="libretro">Jaquette Libretro</option><option value="igdb">Jaquette IGDB</option></select><select id="eu-exclusive" aria-label="Disponibilité"><option value="">Toutes disponibilités</option><option value="one">Exclusifs à une des 3 zones</option><option value="multi">Sortis dans plusieurs zones</option></select></div><div class="actions" style="justify-content:space-between;margin:12px 0"><p class="count" id="eu-count"></p><div class="actions"><button id="eu-prev">‹ Précédent</button><button id="eu-next">Suivant ›</button></div></div><div id="eu-grid" class="grid"></div><div class="actions" style="justify-content:center;margin:20px 0"><button id="eu-prev2">‹ Précédent</button><span id="eu-page" class="muted" style="align-self:center"></span><button id="eu-next2">Suivant ›</button></div>'+gbaBackupUI();
+ app.innerHTML=(wishlistOnly?'<section class="hero"><div><h1>À acheter</h1><p class="muted">Les jeux de ta liste d’achats, toutes régions confondues.</p></div><a class="button" href="?catalogue=world">Catalogue mondial</a></section>':'<section class="hero"><div><span class="meta">NINTENDO RETRO MUSEUM · TOUTES ZONES</span><h1>Catalogue mondial</h1><p class="muted">Un jeu, une fiche. Les éditions régionales sont regroupées.</p></div><a class="button" href="index.html">Ma collection</a></section><nav class="gba-region-switch" aria-label="Régions">'+['',...GBA_ZONES].map(z=>'<a class="button" href="'+gbaCatalogueURL(z)+(Object.hasOwn(platforms,scope)?'&console='+scope:'')+'" '+(z===initialZone?'aria-current="page"':'')+'>'+esc(z?GBA_ZONE_LABEL[z]:'Toutes les régions')+' <small>'+zoneCount(z).toLocaleString('fr-FR')+'</small></a>').join('')+'</nav><section class="stats gba-catalogue-stats"><div class="stat"><small>Jeux uniques · trois zones</small><strong>'+GBA_CATALOGUE.length.toLocaleString('fr-FR')+'</strong><small>Sans doublons de localisation</small></div><div class="stat"><small>Jeux différents dans ma collection</small><strong>'+baseCount+'</strong><small>Exemplaires régionaux regroupés ici</small></div><div class="stat"><small>'+(initialZone?'Titres de cette zone que je possède':'Progression du catalogue')+'</small><strong>'+selectedOwned+' / '+view.length+'</strong><small>'+Math.round(selectedOwned/view.length*1000)/10+' % · toutes éditions confondues</small></div></section><p class="notice">Europe/PAL, Japon et Amérique du Nord (USA) : un même titre peut appartenir à plusieurs zones. Les jeux exclusifs à d’autres zones ne sont pas inclus. Les titres locaux, années et régions proviennent de la <a target="_blank" rel="noopener" href="'+EU_LIST_SOURCE+'">liste Wikipédia</a> (17/12/2026). Un astérisque (*) signale une année connue mais sans date documentée pour la zone choisie.</p>')+'<div class="controls"><input id="eu-q" placeholder="Rechercher un titre, même japonais…" aria-label="Rechercher un titre"><select id="eu-year" aria-label="Année"><option value="">Toutes années</option>'+[...new Set(view.map(c=>initialZone?(c.years[initialZone]||c.year):c.year))].filter(Boolean).sort().map(y=>'<option>'+y+'</option>').join('')+'</select><select id="eu-genre" aria-label="Genre"><option value="">Tous les genres</option><option value="__missing">Genre à compléter</option>'+[...new Set(view.map(euGenre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')).map(g=>'<option>'+esc(g)+'</option>').join('')+'</select><select id="eu-owned" aria-label="Collection"><option value="">Tous les jeux</option><option value="yes">Dans ma collection (toute région)</option><option value="no">À collectionner</option>'+(initialZone?'<option value="edition">Édition de cette zone possédée</option>':'')+'</select><select id="gba-data-status" aria-label="Notes et cotations"><option value="">Toutes les fiches</option><option value="mc">Avec Metacritic</option><option value="gr">Avec GameRankings</option><option value="ign">Avec IGN (USA)</option><option value="famitsu">Avec Famitsu (Japon)</option><option value="chirimen">Avec Chirimen (Japon)</option><option value="bangumi">Avec Bangumi (Chine)</option><option value="minimap">Avec Minimap (Corée du Sud)</option><option value="unrated">Sans note vérifiée</option><option value="price">Avec au moins une cote</option><option value="missing">Cotation manquante</option></select><select id="gba-sort" aria-label="Trier"><option value="">Titre A–Z</option><option value="mc">Metacritic décroissant</option><option value="gr">GameRankings décroissant</option><option value="ign">IGN décroissant</option><option value="famitsu">Famitsu décroissant</option><option value="chirimen">Chirimen décroissant</option><option value="bangumi">Bangumi décroissant</option><option value="minimap">Minimap décroissant</option><option value="mine">Ma note décroissante</option></select><select id="market-filter" aria-label="Prix recensés"><option value="">Tous les jeux · prix</option><option value="ebay">Avec comparatifs eBay</option><option value="median">Avec médiane eBay</option></select><select id="gba-cover-status" aria-label="Illustrations"><option value="">Toutes illustrations</option><option value="yes">Avec jaquette ou photo</option><option value="no">Sans illustration</option><option value="libretro">Jaquette Libretro</option><option value="igdb">Jaquette IGDB</option></select><select id="eu-exclusive" aria-label="Disponibilité"><option value="">Toutes disponibilités</option><option value="one">Exclusifs à une des 3 zones</option><option value="multi">Sortis dans plusieurs zones</option></select></div><div class="actions" style="justify-content:space-between;margin:12px 0"><p class="count" id="eu-count"></p><div class="actions"><button id="eu-prev">‹ Précédent</button><button id="eu-next">Suivant ›</button></div></div><div id="eu-grid" class="grid"></div><div class="actions" style="justify-content:center;margin:20px 0"><button id="eu-prev2">‹ Précédent</button><span id="eu-page" class="muted" style="align-self:center"></span><button id="eu-next2">Suivant ›</button></div>'+gbaBackupUI();
  gbaBindBackup();
  let page=0,per=36;
  const draw=()=>{
   const q=euNorm(document.querySelector('#eu-q').value),yr=document.querySelector('#eu-year').value,ge=document.querySelector('#eu-genre').value,own=document.querySelector('#eu-owned').value,ex=document.querySelector('#eu-exclusive').value,sort=document.querySelector('#gba-sort').value,coverStatus=document.querySelector('#gba-cover-status').value,dataStatus=document.querySelector('#gba-data-status').value;
-  const results=view.filter(c=>(!wishlistOnly||gbaWished(c.id))&&(!q||euNames(c).some(n=>n.includes(q)))&&(!yr||String(initialZone?(c.years[initialZone]||c.year):c.year)===yr)&&(!ge||(ge==='__missing'?!euGenre(c):euGenre(c)===ge))&&(!own||(own==='yes'?!!euOwned(c):own==='edition'?euOwnedList(c).some(g=>gbaPersonalZone(g)===initialZone):!euOwned(c)))&&(!ex||(ex==='one'?gbaZones(c).length===1:gbaZones(c).length>1))&&(!dataStatus||(dataStatus==='unrated'?!Object.keys(gbaCritics(c)).length:['mc','gr','ign','famitsu','chirimen','bangumi','minimap'].includes(dataStatus)?!!gbaCritics(c)[dataStatus]:(dataStatus==='price')===gbaZones(c).some(z=>(!initialZone||z===initialZone)&&(gbaMarketRecord(c,z,'pc')||gbaMarketRecord(c,z,'ebay')))))&&(!coverStatus||(coverStatus==='yes'?!!euWikiPhoto(c,euCached(c)):coverStatus==='no'?!euWikiPhoto(c,euCached(c)):window.GBA_COVERS?.[c.id]?.provider?.toLowerCase()===coverStatus))).sort((a,b)=>(sort?gbaSortScore(b,sort)-gbaSortScore(a,sort):0)||(initialZone?(a.localTitles[initialZone]||a.title):a.title).localeCompare(initialZone?(b.localTitles[initialZone]||b.title):b.title,'fr'));
+  const filter=document.querySelector('#market-filter').value;
+  const results=view.filter(c=>(!filter||(initialZone?[initialZone]:gbaZones(c)).some(z=>{
+   const row=publicComparisons[c.id+':'+z];return row&&(filter!=='median'||row[3]);
+  }))&&(!wishlistOnly||gbaWished(c.id))&&(!q||euNames(c).some(n=>n.includes(q)))&&(!yr||String(initialZone?(c.years[initialZone]||c.year):c.year)===yr)&&(!ge||(ge==='__missing'?!euGenre(c):euGenre(c)===ge))&&(!own||(own==='yes'?!!euOwned(c):own==='edition'?euOwnedList(c).some(g=>gbaPersonalZone(g)===initialZone):!euOwned(c)))&&(!ex||(ex==='one'?gbaZones(c).length===1:gbaZones(c).length>1))&&(!dataStatus||(dataStatus==='unrated'?!Object.keys(gbaCritics(c)).length:['mc','gr','ign','famitsu','chirimen','bangumi','minimap'].includes(dataStatus)?!!gbaCritics(c)[dataStatus]:(dataStatus==='price')===gbaZones(c).some(z=>(!initialZone||z===initialZone)&&(gbaMarketRecord(c,z,'pc')||gbaMarketRecord(c,z,'ebay')))))&&(!coverStatus||(coverStatus==='yes'?!!euWikiPhoto(c,euCached(c)):coverStatus==='no'?!euWikiPhoto(c,euCached(c)):window.GBA_COVERS?.[c.id]?.provider?.toLowerCase()===coverStatus))).sort((a,b)=>(sort?gbaSortScore(b,sort)-gbaSortScore(a,sort):0)||(initialZone?(a.localTitles[initialZone]||a.title):a.title).localeCompare(initialZone?(b.localTitles[initialZone]||b.title):b.title,'fr'));
   const num=Math.max(1,Math.ceil(results.length/per));page=Math.min(page,num-1);
   document.querySelector('#eu-count').textContent=results.length+' jeu'+(results.length===1?'':'x')+' · page '+(page+1)+'/'+num;
   document.querySelector('#eu-page').textContent=(page+1)+' / '+num;
@@ -4284,7 +4287,8 @@ function renderGBACatalogue(initialZone='',wishlistOnly=false){
    const err=gbaRecordPrice(c,z,today(),pc,eb);if(err){msg.textContent=err;return}draw();
   }});
  };
- document.querySelectorAll('#eu-q,#eu-year,#eu-genre,#eu-owned,#eu-exclusive,#gba-sort,#gba-cover-status,#gba-data-status').forEach(e=>e.addEventListener('input',()=>{page=0;draw()}));
+ document.querySelectorAll('#eu-q,#eu-year,#eu-genre,#eu-owned,#eu-exclusive,#gba-sort,#gba-cover-status,#gba-data-status,#market-filter').forEach(e=>e.addEventListener('input',()=>{page=0;draw()}));
+ if(params.get('prix')==='ebay')document.querySelector('#market-filter').value='ebay';
  for(const k of ['#eu-prev','#eu-prev2'])document.querySelector(k).onclick=()=>{page--;draw();window.scrollTo({top:0,behavior:'smooth'})};
  for(const k of ['#eu-next','#eu-next2'])document.querySelector(k).onclick=()=>{page++;draw();window.scrollTo({top:0,behavior:'smooth'})};
  draw();
@@ -4449,6 +4453,243 @@ function copyEstimate(g){
  const s=kind&&salesEstimate(gameSales(c,z),kind);
  return s?.usable?s:null;
 }
+// Curated, undated secondary-market aggregates. Never include these in private 90-day estimates.
+const publicComparisons={
+ "gb-c2028759cf0dd2:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/tetris",
+  2,
+  985,
+  null,
+  1245,
+  "loose"
+ ],
+ "nes-95034aa4d03021:EU": [
+  "https://www.pricecharting.com/game/pal-nes/metroid",
+  2,
+  14162,
+  null,
+  16619,
+  "boxed"
+ ],
+ "nes-3e8f1e3034f8dc:EU": [
+  "https://www.pricecharting.com/game/pal-nes/castlevania",
+  3,
+  4011,
+  4628,
+  5299,
+  "loose"
+ ],
+ "gbc-31e6f0f92e01cf:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-color/zelda-oracle-of-ages",
+  4,
+  2825,
+  4276,
+  6484,
+  "loose"
+ ],
+ "gb-cca4bd27076cc4:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/kirby%27s-dream-land",
+  3,
+  1127,
+  1440,
+  2923,
+  "loose"
+ ],
+ "snes-be2f7992cdbf44:EU": [
+  "https://www.pricecharting.com/game/pal-super-nintendo/super-metroid",
+  2,
+  5932,
+  null,
+  9986,
+  "loose"
+ ],
+ "eu-560:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-sapphire",
+  2,
+  3827,
+  null,
+  4598,
+  "loose"
+ ],
+ "eu-555:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-firered",
+  3,
+  4513,
+  4948,
+  6671,
+  "loose"
+ ],
+ "eu-554:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-emerald",
+  2,
+  11064,
+  null,
+  11689,
+  "loose"
+ ],
+ "eu-556:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-advance/pokemon-leafgreen",
+  2,
+  6380,
+  null,
+  6847,
+  "loose"
+ ],
+ "nes-9ed622f39df35f:JP": [
+  "https://www.pricecharting.com/game/famicom/battle-city",
+  2,
+  2800,
+  null,
+  2826,
+  "loose"
+ ],
+ "nes-8d2d88e74bba69:EU": [
+  "https://www.pricecharting.com/game/pal-nes/super-mario-bros",
+  2,
+  1908,
+  null,
+  3237,
+  "loose"
+ ],
+ "snes-e64142f04b5bea:EU": [
+  "https://www.pricecharting.com/game/pal-super-nintendo/super-mario-world",
+  2,
+  6821,
+  null,
+  12772,
+  "boxed"
+ ],
+ "gb-9367c0965aa03a:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy/super-mario-land-2",
+  2,
+  693,
+  null,
+  752,
+  "loose"
+ ],
+ "gbc-4f8a3a0b2c449c:EU": [
+  "https://www.pricecharting.com/game/pal-gameboy-color/zelda-oracle-of-seasons",
+  2,
+  4142,
+  null,
+  4281,
+  "loose"
+ ],
+ "fds-95034aa4d03021:JP": [
+  "https://www.pricecharting.com/game/famicom-disk-system/metroid",
+  2,
+  3987,
+  null,
+  4630,
+  "loose"
+ ],
+ "snes-7ea5bc8509f80f:EU": [
+  "https://www.pricecharting.com/game/pal-super-nintendo/super-mario-kart",
+  3,
+  1843,
+  2296,
+  2413,
+  "loose"
+ ],
+ "gb-9367c0965aa03a:NA": [
+  "https://www.pricecharting.com/game/gameboy/super-mario-land-2",
+  3,
+  1346,
+  1811,
+  2399,
+  "loose"
+ ],
+ "nes-8d2d88e74bba69:NA": [
+  "https://www.pricecharting.com/game/nes/super-mario-bros",
+  3,
+  1185,
+  1247,
+  2999,
+  "loose"
+ ],
+ "nes-562a5322b4bc2a:NA": [
+  "https://www.pricecharting.com/game/nes/super-mario-bros-3",
+  3,
+  1499,
+  1709,
+  1979,
+  "loose"
+ ],
+ "snes-7ea5bc8509f80f:NA": [
+  "https://www.pricecharting.com/game/super-nintendo/super-mario-kart",
+  5,
+  3000,
+  3495,
+  4999,
+  "loose"
+ ],
+ "gb-c2028759cf0dd2:NA": [
+  "https://www.pricecharting.com/game/gameboy/tetris",
+  4,
+  1499,
+  1694,
+  2500,
+  "loose"
+ ],
+ "nes-3e8f1e3034f8dc:NA": [
+  "https://www.pricecharting.com/game/nes/castlevania",
+  4,
+  3832,
+  3914,
+  4199,
+  "loose"
+ ],
+ "nes-95034aa4d03021:NA": [
+  "https://www.pricecharting.com/game/nes/metroid",
+  6,
+  2499,
+  2700,
+  3136,
+  "loose"
+ ],
+ "eu-560:NA": [
+  "https://www.pricecharting.com/game/gameboy-advance/pokemon-sapphire",
+  2,
+  8000,
+  null,
+  8500,
+  "loose"
+ ],
+ "snes-be2f7992cdbf44:NA": [
+  "https://www.pricecharting.com/game/super-nintendo/super-metroid",
+  4,
+  7500,
+  8550,
+  10999,
+  "loose"
+ ],
+ "eu-555:NA": [
+  "https://www.pricecharting.com/game/gameboy-advance/pokemon-firered",
+  2,
+  11999,
+  null,
+  13500,
+  "loose"
+ ],
+ "gbc-4f8a3a0b2c449c:NA": [
+  "https://www.pricecharting.com/game/gameboy-color/zelda-oracle-of-seasons",
+  3,
+  6267,
+  6499,
+  7999,
+  "loose"
+ ]
+};
+function comparisonCard(c,z){
+ const row=publicComparisons[c.id+':'+z];
+ if(!row)return '';
+ const [url,count,min,median,max,kind]=row;
+ const state=kind==='boxed'?'Complet avec boîte et notice':c.system==='fds'?'Disquette seule':'Cartouche seule';
+ return '<aside class="sale-price" data-comparison="'+z+'"><small>'+state+' · '+count+' prix eBay recensés</small>'+
+  (median?'<strong>Médiane '+usd(median/100)+'</strong>':'<b>Échantillon trop petit pour une médiane</b>')+
+  '<span>De '+usd(min/100)+' à '+usd(max/100)+'</span><small><a target="_blank" rel="noopener" href="'+esc(url)+'">Source · PriceCharting ↗</a> · consultée le 30/12/2026</small>'+
+  '<small>Dates de vente non vérifiées. Langue, état et frais de port variables. Hors estimation sur 90 jours et hors total de la collection.</small></aside>';
+}
 function salesMarkup(c,z){
  const rows=gameSales(c,z),guide=guideSamples[c.id+':'+z];
  const html=Object.entries(saleKinds).map(([kind,label])=>{
@@ -4458,7 +4699,7 @@ function salesMarkup(c,z){
  }).join('');
  const ref=guide?'<p class="tiny"><a target="_blank" rel="noopener" href="'+esc(guide[0])+'">Guide PriceCharting ↗</a> · '+(z==='EU'?'PAL, toutes langues':'Japon')+' · consulté le 30/12/2026<br>Seul '+usd(guide[1])+' · Complet '+usd(guide[2])+' · Neuf '+usd(guide[3])+'</p>':'';
  const history=rows.slice().reverse().map(r=>'<p><b>'+fmtDate(r.date)+'</b> · '+saleKinds[r.kind]+' · '+r.cents.map(x=>money(x/100)).join(' / ')+(age(r)>90?' · archivé':'')+' <button type="button" data-edit-sale="'+r.kind+':'+r.date+'">Modifier</button> <button type="button" data-drop-sale="'+r.kind+':'+r.date+'">Supprimer</button></p>').join('');
- return '<section class="sale-box" data-sales="'+z+'"><h4>Ventes conclues · médiane sur 90 jours</h4>'+(html||'<p class="muted">Aucune vente récente renseignée pour cette région.</p>')+ref+
+ return '<section class="sale-box" data-sales="'+z+'">'+comparisonCard(c,z)+'<h4>Mes ventes comparables · médiane sur 90 jours</h4>'+(html||'<p class="muted">Aucune vente récente renseignée pour cette région.</p>')+ref+
  '<details><summary>Ajouter des ventes'+(rows.length?' ou consulter l’historique':'')+'</summary><form class="sale-form"><label>État<select name="kind">'+Object.entries(saleKinds).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label>Date de vente<input type="date" name="day" required value="'+today()+'" max="'+today()+'"></label><label>Prix vendus en euros, hors port<textarea name="amounts" required rows="2" placeholder="18,50 ; 20 ; 21"></textarea></label><small>Une valeur par vente, 30 maximum par jour et par état. Même édition et langue, fonctionnement vérifié. Écarte lots, reproductions et offres dont le prix final est inconnu.</small><button class="primary">'+(window.GBA_GUEST?'Simuler les ventes':'Enregistrer les ventes')+'</button><span role="status"></span></form>'+history+'</details></section>';
 }
 function bindSales(c,z){
@@ -4661,10 +4902,12 @@ function gbaMarketTrend(c,z,kind){
  return '<small class="'+(diff>0?'up':diff<0?'down':'muted')+'">'+sign+diff.toFixed(1).replace('.',',')+' % depuis le '+esc(fmtDate(prev.date))+'</small>';
 }
 function gbaTileCotes(c,initialZone){
- const z=initialZone||gbaZones(c).find(z=>gameSales(c,z).length||gbaMarketRecord(c,z,'pc')||gbaMarketRecord(c,z,'ebay')||guideSamples[c.id+':'+z])||gbaZones(c)[0];
+ const medianOnly=document.querySelector('#market-filter')?.value==='median';
+ const z=initialZone||(medianOnly&&gbaZones(c).find(z=>publicComparisons[c.id+':'+z]?.[3]))||gbaZones(c).find(z=>publicComparisons[c.id+':'+z])||gbaZones(c).find(z=>gameSales(c,z).length||gbaMarketRecord(c,z,'pc')||gbaMarketRecord(c,z,'ebay')||guideSamples[c.id+':'+z])||gbaZones(c)[0];
  const pc=gbaMarketRecord(c,z,'pc'),eb=gbaMarketRecord(c,z,'ebay'),guide=guideSamples[c.id+':'+z];
  const s=salesEstimate(gameSales(c,z),'loose');
- const labels=[s?'Médiane '+money(s.mid)+' · '+s.n+' vente'+(s.n===1?'':'s')+''+(s.usable?'':' · fragile'):'',pc?'PC '+usd(pc.avg)+(pc.date?' · '+fmtDate(pc.date):' · non daté'):guide?'Guide '+usd(guide[1]):'',eb?'Annonces '+money(eb.avg):''].filter(Boolean);
+ const publicRow=publicComparisons[c.id+':'+z];
+ const labels=[publicRow?'eBay '+(publicRow[5]==='boxed'?'complet':'seul')+' · '+(publicRow[3]?'médiane '+usd(publicRow[3]/100):publicRow[1]+' prix')+' (non datés)':'',s?'Médiane '+money(s.mid)+' · '+s.n+' vente'+(s.n===1?'':'s')+''+(s.usable?'':' · fragile'):'',pc?'PC '+usd(pc.avg)+(pc.date?' · '+fmtDate(pc.date):' · non daté'):guide?'Guide '+usd(guide[1]):'',eb?'Annonces '+money(eb.avg):''].filter(Boolean);
  return '<div class="tiny muted">'+(labels.length?GBA_ZONE_SHORT[z]+' · '+labels.join(' · '):'Cote à renseigner')+'</div>';
 }
 function gbaMarketPanel(c){
