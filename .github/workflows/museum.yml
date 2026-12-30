@@ -88,6 +88,13 @@ jobs:
           cp -r images _site/
           python3 scripts/build_translation.py _site
           python3 scripts/build_pwa.py _site
+      - name: Publier le musée alpha dans un répertoire séparé
+        run: |
+          mkdir -p _site/alpha
+          cp alpha/index.html alpha/*.js _site/alpha/
+          cp style.css games.js prices.js pricecharting.js covers.js catalogue-updates.js museum-insights.js technical.js label-logos.js _site/alpha/
+          cp -r _site/pwa-icons images _site/alpha/
+          for script in _site/alpha/*.js; do node --check "$script"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
