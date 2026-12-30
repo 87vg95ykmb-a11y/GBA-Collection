@@ -36,7 +36,7 @@ def icon(n,path):
     raw=b''.join(b'\0'+p[y*n*3:(y+1)*n*3] for y in range(n))
     path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b''))
 for n in (180,192,512):icon(n,icons/f'icon-{n}.png')
-manifest={"id":"./","name":"GBA Museum","short_name":"GBA Museum","description":"Catalogue mondial et collection personnelle Game Boy Advance","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"},{"name":"Traduction","url":"./translation.html"}]}
+manifest={"id":"./","name":"Game Boy Museum","short_name":"Game Boy Museum","description":"Catalogue mondial et collection personnelle GB, GBC et GBA","lang":"fr","start_url":"./","scope":"./","display":"standalone","background_color":"#f5f2fb","theme_color":"#352356","icons":[{"src":f"pwa-icons/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":"any maskable"} for n in (192,512)],"shortcuts":[{"name":"Ma collection","url":"./"},{"name":"Catalogue mondial","url":"./?catalogue=world"},{"name":"Atelier d’étiquettes","url":"./?etiquettes=1"},{"name":"Traduction","url":"./translation.html"}]}
 (root/'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 class Assets(HTMLParser):
     def __init__(self):super().__init__();self.urls=[]
@@ -57,7 +57,7 @@ core=list(dict.fromkeys(core)); digest=hashlib.sha256(Path(__file__).read_bytes(
 for url in core:
     p=root/urlsplit(url).path;digest.update(url.encode());digest.update(p.read_bytes())
 version=digest.hexdigest()[:20]
-worker=r'''/* GBA Museum — generated on each Pages deployment. */
+worker=r'''/* Game Boy Museum — generated on each Pages deployment. */
 'use strict';
 const PREFIX='gba-museum-core-',CORE=PREFIX+__VERSION__,MEDIA='gba-museum-public-media-v1',SDK='gba-museum-public-sdk-v1';
 const BASE=new URL(self.registration.scope),ASSETS=__ASSETS__.map(x=>new URL(x,BASE).href),ASSET_SET=new Set(ASSETS),SHELL=new URL('index.html',BASE).href;
